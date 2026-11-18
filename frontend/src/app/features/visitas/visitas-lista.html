@@ -153,8 +153,8 @@
                   class="vl-acc vl-acc--ok"
                   (click)="ui.marcarRealizada(f.v._id)"
                   [disabled]="!f.puedeRealizar || datos.soloLectura()"
-                  [attr.aria-label]="f.puedeRealizar ? 'Marcar como realizada la visita del ' + f.v.fecha : 'Marcar como realizada: disponible a partir del ' + f.v.fecha"
-                  [title]="f.puedeRealizar ? 'Marcar como realizada' : 'Disponible a partir del día de la visita (' + f.v.fecha + ')'"
+                  [attr.aria-label]="f.puedeRealizar ? 'Marcar como realizada la visita del ' + f.v.fecha : 'Marcar como realizada: disponible a partir del ' + f.v.fecha + ' ' + f.v.hora"
+                  [title]="f.puedeRealizar ? 'Marcar como realizada' : 'Disponible a partir de la fecha y hora de la visita (' + f.v.fecha + ' ' + f.v.hora + ')'"
                 >
                   <app-icon name="check-circle" /><span>Realizada</span>
                 </button>

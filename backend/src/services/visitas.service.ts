@@ -249,12 +249,12 @@ export const visitasService = {
       throw HttpError.conflict('Una visita cancelada no puede marcarse como realizada', { estado: visita.estado }, 'INVALID_STATE');
     }
     const yaRealizada = visita.estado === 'realizada';
-    // Solo se cierra como realizada una visita cuyo día ya llegó (hora de Ecuador).
-    const hoy = ahoraEcuador().fecha;
-    if (!yaRealizada && visita.fecha > hoy) {
+    // Solo se cierra como realizada una visita cuyo momento (fecha + hora, hora de Ecuador) ya llegó.
+    const ahora = ahoraEcuador();
+    if (!yaRealizada && `${visita.fecha} ${visita.hora}` > `${ahora.fecha} ${ahora.hora}`) {
       throw HttpError.conflict(
-        `La visita es el ${visita.fecha} a las ${visita.hora}: solo puede marcarse como realizada a partir de ese día`,
-        { fecha: visita.fecha, hora: visita.hora, hoy },
+        `La visita es el ${visita.fecha} a las ${visita.hora}: solo puede marcarse como realizada a partir de esa fecha y hora`,
+        { fecha: visita.fecha, hora: visita.hora, ahora },
         'INVALID_STATE',
       );
     }

@@ -10,7 +10,7 @@ import {
   type Visita,
 } from '../models';
 import { RelojService } from '../services/reloj.service';
-import { diaLlego, esFutura, type Instante } from '../utils/agenda';
+import { esFutura, momentoLlego, type Instante } from '../utils/agenda';
 import { normalizar, terminos } from '../utils/texto';
 import { ClientesStore, InmueblesStore, VisitasStore, nombreCompleto } from './stores';
 
@@ -34,7 +34,7 @@ export interface VisitaVista {
   readonly porCerrar: boolean;
   readonly puedeReprogramar: boolean;
   readonly puedeCancelar: boolean;
-  /** Regla de la Fase 5: sólo visitas activas cuyo día ya llegó. */
+  /** Sólo visitas activas cuya fecha + hora ya llegó (misma regla que el backend). */
   readonly puedeRealizar: boolean;
   /** Reprogramaciones registradas en historialCambios (de la más antigua a la más reciente). */
   readonly cambiosHorario: readonly CambioHorario[];
@@ -129,7 +129,7 @@ export class AgendaService {
       const snap = v.inmuebleSnapshot;
       const activa = ESTADOS_VISITA_ACTIVOS.includes(v.estado);
       const futura = esFutura(v, ahora);
-      const llego = diaLlego(v.fecha, ahora);
+      const llego = momentoLlego(v, ahora);
       return {
         v,
         cliente: c ? { id: c._id, nombre: `${c.nombres} ${c.apellidos}`, cedula: c.cedula, telefono: c.telefono } : null,

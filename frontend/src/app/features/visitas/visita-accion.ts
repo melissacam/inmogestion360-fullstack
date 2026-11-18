@@ -17,7 +17,7 @@ const TEXTO_ESTRELLAS = ['', 'Muy poco interesado', 'Poco interesado', 'Interesa
  * Diálogo de cierre de una visita:
  *  - Cancelar: confirmación + motivo opcional (PATCH /visitas/:id/cancelar).
  *  - Marcar como realizada: impresión del cliente OBLIGATORIA + calificación 1–5 opcional
- *    (PATCH /visitas/:id/estado). Sólo para visitas activas cuyo día ya llegó.
+ *    (PATCH /visitas/:id/estado). Sólo para visitas activas cuya fecha + hora ya llegó.
  */
 @Component({
   selector: 'app-visita-accion',
@@ -229,7 +229,7 @@ export class VisitaAccion {
     if (!f) return null;
     if (!f.activa) return `La visita ya está ${this.etiqueta[f.v.estado].toLowerCase()}.`;
     if (!this.esCancelar() && !f.puedeRealizar) {
-      return `Sólo puede marcarse como realizada a partir del día de la visita (${f.v.fecha}).`;
+      return `Sólo puede marcarse como realizada a partir de la fecha y hora de la visita (${f.v.fecha} ${f.v.hora}).`;
     }
     return null;
   });

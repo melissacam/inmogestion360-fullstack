@@ -54,10 +54,10 @@ export const claveInstante = (i: Instante) => `${i.fecha} ${i.hora}`;
 export const esFutura = (i: Instante, ahora: Instante) => claveInstante(i) > claveInstante(ahora);
 
 /**
- * "Su día ya llegó": regla para marcar una visita como realizada (se valida también en el backend).
- * Se compara sólo la fecha: el mismo día de la visita ya puede registrarse la impresión.
+ * "Su momento ya llegó" (fecha + hora ≤ ahora): regla para marcar una visita como realizada.
+ * El backend aplica exactamente la misma comparación.
  */
-export const diaLlego = (fecha: string, ahora: Instante) => fecha <= ahora.fecha;
+export const momentoLlego = (i: Instante, ahora: Instante) => !esFutura(i, ahora);
 
 /** Fecha como Date local a mediodía (para DatePipe sin saltos de huso). */
 export const fechaLocal = (fecha: string) => new Date(`${fecha}T12:00:00`);

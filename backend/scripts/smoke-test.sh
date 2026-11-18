@@ -126,10 +126,22 @@ req PATCH "/visitas/$VID/reprogramar" '{"fecha":"'$FUT'","hora":"15:30","motivo"
 check "reprogramar" 200 'o.data.estado+" "+o.data.hora+" · historial: "+o.data.historialCambios.map(h=>h.accion).join(">")'
 req PATCH "/visitas/$VID/estado" '{"estado":"realizada","comentario":"Le encantó la vista","calificacion":5}'
 check "marcar realizada una visita futura → 409" 409 "$ERR"
-PEND=$(curl -s "$API/visitas?estado=programada&hasta=$HOY" | json 'o.data[0]._id')
+# Mismo día pero hora aún no alcanzada → 409 (sólo si quedan franjas hoy; la regla compara fecha + hora)
+HORA_FUT=$(node -e "const h=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Guayaquil',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());const m=+h.slice(0,2)*60+ +h.slice(3)+60;const r=Math.ceil(m/30)*30;console.log(r<=17*60+30?String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0'):'')")
+if [ -n "$HORA_FUT" ]; then
+  req POST /visitas '{"inmuebleId":"'$INM_ID'","clienteId":"'$CLI_ID'","fecha":"'$HOY'","hora":"'$HORA_FUT'"}'
+  HOYID=$(echo "$BODY" | json 'o.data._id')
+  req PATCH "/visitas/$HOYID/estado" '{"estado":"realizada","comentario":"Aún no ocurre"}'
+  check "realizada hoy antes de su hora ($HORA_FUT) → 409" 409 "$ERR"
+  req PATCH "/visitas/$HOYID/cancelar" '{"motivo":"limpieza de la prueba"}' >/dev/null
+else
+  echo "  · (omitido) realizada hoy antes de su hora: ya no quedan franjas hoy"
+fi
+AYER=$(node -e "const d=new Date('$HOY'+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);console.log(d.toISOString().slice(0,10))")
+PEND=$(curl -s "$API/visitas?estado=programada&hasta=$AYER" | json 'o.data[0]._id')
 req PATCH "/visitas/$PEND/estado" '{"estado":"realizada","calificacion":4}'; check "realizada sin impresión → 400" 400 "$ERR"
 req PATCH "/visitas/$PEND/estado" '{"estado":"realizada","comentario":"Le encantó la vista","calificacion":5}'
-check "marcar realizada (su día ya llegó) con impresión" 200 'o.data.estado+" · "+o.data.calificacion+"★ · "+o.data.comentario'
+check "marcar realizada (su fecha y hora ya llegaron) con impresión" 200 'o.data.estado+" · "+o.data.calificacion+"★ · "+o.data.comentario'
 req PATCH "/visitas/$PEND/cancelar" '{"motivo":"x"}'; check "cancelar una realizada → 409" 409 "$ERR"
 req PATCH "/visitas/$VID/cancelar" '{"motivo":"El cliente desistió"}'
 check "cancelar con motivo" 200 'o.data.estado+" · "+o.data.motivoCancelacion+" · historial: "+o.data.historialCambios.map(h=>h.accion).join(">")'
