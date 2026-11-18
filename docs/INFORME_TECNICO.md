@@ -142,14 +142,60 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 - **Disponibilidad por día:** `GET /api/visitas/disponibilidad` sin `hora` devuelve las 20 franjas del día con su estado (`libre`, `ocupada`, `cliente`, `actual`, `pasada`, `fuera`) y los problemas que afectan al día completo. Con `hora` mantiene el comportamiento anterior (una franja). Ambas variantes reutilizan las mismas reglas que el alta (`problemasDeReferencias`, `validarFranja`).
 - **Las franjas ocupadas se pueden elegir a propósito:** se marcan en rojo, la verificación avisa del choque y, si se envía igualmente, el backend responde **409 SCHEDULE_CONFLICT**, que se muestra en un panel dentro del formulario (código HTTP, mensaje, visita que ocupa la franja y franjas libres cercanas con un clic). Así se demuestra que la regla 5 se valida en el servidor y no sólo en la interfaz. Las pasadas y la franja actual (al reprogramar) no son seleccionables.
 - **Errores en el formulario, no en toasts:** las operaciones de agenda se envían con `SIN_TOAST`; formulario y diálogos presentan el error del backend en su propio panel. El éxito sí se notifica con toast.
-- **Marcar como realizada sólo cuando su día llegó** (fecha ≤ hoy, hora de Ecuador) y con **impresión obligatoria**; se valida en el frontend (botón deshabilitado con explicación, campo obligatorio) y en el backend (`409 INVALID_STATE` para visitas futuras; zod `refine` → 400 sin comentario). Se compara la fecha (no la hora) para poder registrar la impresión el mismo día.
+- **Marcar como realizada sólo cuando su momento llegó** (fecha + hora de la visita ≤ ahora, hora de Ecuador) y con **impresión obligatoria**; se valida en el frontend (`momentoLlego`: botón deshabilitado con explicación, campo obligatorio) y en el backend (`409 INVALID_STATE` si aún no llega, incluso el mismo día antes de su hora; zod `refine` → 400 sin comentario). *Ajuste al cerrar la Fase 5: antes se comparaba sólo la fecha.*
 - **Visitas «por cerrar»:** activas cuyo momento ya pasó. La semilla incluye una (INM-CUE-001, ayer 09:00) para demostrar el cierre; el total sigue siendo 15.
 - **Reprogramar** registra en `historialCambios` la franja anterior y el motivo, y deja el estado en `reprogramada`; `AgendaService` reconstruye cada cambio como «de → a» para la línea de tiempo.
-- **`?nueva=1`:** el formulario se abre desde la URL (acceso desde el detalle del inmueble) y los parámetros se quitan al cerrarlo; limpiarlos al abrir lanzaba una navegación sobre la transición de vista aún en curso (`AbortError` de View Transitions).
+- **`?nueva=1`:** el formulario se abre desde la URL (acceso desde el detalle del inmueble) y los parámetros se quitan al cerrarlo con `Location.replaceState` (sin navegación del router): una navegación extra abortaba la transición de vista en curso (`AbortError` de View Transitions, visible en modo desarrollo).
 - **Accesos directos:** detalle del inmueble («Ver historial completo» e «Historial de visitas»), lista de clientes (icono de historial) y ficha del cliente en mantenimiento («Historial de visitas» con el número de visitas).
 
 ### 6.3 Reactividad del dashboard
 Cada operación (`programar`, `reprogramar`, `cancelar`, `marcarRealizada`) sustituye la visita en la lista del `VisitasStore` por la respuesta del backend. `AgendaService.resumen` es un `computed()` sobre esa lista, y lo leen los KPI «Visitas próximas» y «Visitas registradas» del dashboard y la cabecera de `/visitas`: cambian al instante, sin recargar. Verificado E2E (Edge headless): programar → 15→16 registradas y 7→8 próximas; reprogramar + cancelar + marcar realizada → próximas vuelve a 7 y desaparece «por cerrar».
 
-## 7. Pendiente de documentar (fases siguientes)
+## 7. Consultas avanzadas (Fase 6)
+
+### 7.1 Componentes y servicios
+| Pieza | Ubicación | Responsabilidad |
+|---|---|---|
+| `Consultas` | `/consultas` | Página: casos de demostración, panel lateral (escritorio/tablet) u hoja inferior (móvil), barra con contador «N de 18 inmuebles», chips de filtros activos, resultados y paginación. Sincroniza la URL |
+| `PanelFiltros` | `features/consultas` | Filtros combinables (glass): ciudad → cantón → zona dependientes, tipo, modalidad, disponibilidad, rango de precio, rango de superficie y, para villas, habitaciones mínimas y equipamiento requerido |
+| `CasosDemo` / `CasoDetalle` | `features/consultas` | 6 botones; cada uno precarga filtros y muestra un recuadro con una frase que explica los criterios y los controles propios del caso |
+| `FiltrosGuardados` | `features/consultas` | Guardar la consulta actual con nombre, aplicar, renombrar en línea y eliminar (con confirmación) |
+| `InmueblesResultados` | `features/catalogo` | Tarjetas o tabla con cabeceras ordenables; **extraído del catálogo** y reutilizado aquí |
+| `OrdenVista` | `features/catalogo` | Selector de orden + conmutador tarjetas/tabla (catálogo y consultas) |
+| `LineaTiempoVisitas` | `features/visitas` | Línea de tiempo de la Fase 5, **extraída** y reutilizada en el caso 4 (sin botones de acción) |
+| `ConsultasStore` | `core/state` | Estado (filtros, orden, página, caso, inmueble del caso) y todos los `computed()` |
+| `FiltrosService` | `core/services` | Filtros guardados en localStorage (`ig360:filtros-guardados`) |
+| `ViewportService` | `core/services` | Punto de quiebre móvil como signal (panel lateral ⇄ hoja inferior) |
+| `utils/consultas.ts` | `core/utils` | Funciones puras: `filtrarInmuebles`, `filtrosActivos`, `quitarFiltro`, `describirConsulta`, `desdeParams`/`aParams` |
+
+### 7.2 La lista original no se modifica
+`ConsultasStore.resultados` es un `computed()` que lee la lista **de solo lectura** del `InmueblesStore` (`items()`), la filtra con `filtrarInmuebles` —`Array.prototype.filter`, que devuelve un array **nuevo**— y ordena **otra copia** con `ordenarInmuebles` (`[...lista].sort(...)`). Ninguna función de `utils/consultas.ts` escribe sobre su entrada; el comentario de cabecera del archivo y el de `ConsultasStore` lo indican. Verificado E2E: tras filtrar y ordenar en Consultas, el catálogo sigue mostrando los 18 inmuebles en su orden. Al ser `computed()`, cualquier alta/edición/baja recalcula los resultados al instante.
+
+### 7.3 Reglas de los filtros
+- **Combinables (AND).** Modalidad: «venta» incluye «ambas», «alquiler» incluye «ambas», «Sólo venta y alquiler» = sólo «ambas» (criterio aprobado en la Fase 1).
+- **Precio según la modalidad:** con modalidad venta/alquiler el rango se aplica al precio de venta o al canon; sin modalidad (o «ambas») el usuario elige a cuál. Un inmueble que no se ofrece en esa operación queda fuera cuando hay rango de precio.
+- **Ubicación dependiente:** al elegir ciudad sólo se ofrecen sus cantones; con ciudad/cantón, sólo sus zonas (con número de inmuebles). Si se cambia la ciudad, el cantón o la zona que ya no corresponden se limpian.
+- **Villas:** habitaciones mínimas y equipamiento sólo con tipo «Villa»; el equipamiento exige **todos** los marcados. Cambiar el tipo descarta esos filtros.
+- Rangos invertidos (mínimo > máximo) se avisan bajo el campo; el resultado vacío muestra un estado vacío con «Limpiar filtros».
+
+### 7.4 URL y filtros guardados
+- La consulta se refleja en query params (`ciudad`, `canton`, `zona`, `tipo`, `modalidad`, `precioDe`, `pmin`, `pmax`, `smin`, `smax`, `estado`, `hab`, `equip`, `orden`, `caso`, `inm`): se puede recargar o compartir. Se escribe con `Location.replaceState` (sin navegación por cada tecla, sin entradas de historial ni transiciones de vista) y se lee de `queryParamMap` (enlace compartido, recarga, atrás/adelante). `desdeParams` **sanea** los valores: lo desconocido o negativo se descarta.
+- Los filtros guardados se persisten con la misma forma de query params y se re-sanean al leer; nombres obligatorios, ≤ 40 caracteres y sin repetir (sin distinguir mayúsculas ni tildes).
+
+### 7.5 Casos de demostración (verificados con la semilla)
+| # | Precarga | Resultado con la semilla |
+|---|---|---|
+| 1 | Machala · casa · venta · disponible · $60.000–$180.000 (editable en el recuadro) · precio de venta ascendente | 3 casas (INM-MCH-001/002/003) |
+| 2 | Ciudad con más villas (Guayaquil, elegible en el recuadro) · villa · ≥ 200 m² · seguridad 24 h + jardín · superficie descendente | 2 villas (INM-GYE-001/002) |
+| 3 | Alquiler (incluye «ambas») · disponible · canon ascendente | 11 inmuebles, de $380 a $1.800 |
+| 4 | Selector de inmueble (por defecto, el de más visitas) + línea de tiempo de la Fase 5 con observaciones | INM-MCH-002: 3 visitas |
+| 5 | Selector de inmueble (por defecto, uno con llaves en otra oficina) + tarjetas de oficina responsable y de llaves con su contacto | INM-CUE-002 |
+| 6 | Instrucciones + valores actuales de los KPI + enlace al dashboard | — |
+
+No hizo falta modificar la semilla para los casos 1–3.
+
+### 7.6 Responsive
+Escritorio (≥ 1024 px): panel lateral sticky. Tablet: panel encima de los resultados. Móvil (< 768 px): botón «Filtros (n)» que abre el panel como **hoja inferior** (`<dialog>` modal anclado abajo, con «Ver N resultados»); los casos pasan a un carrusel horizontal. Al probarlo se corrigió la barra de acciones sticky de los modales en móvil (con `bottom` negativo quedaba fuera del área visible y no recibía clics; afectaba también a los diálogos de visitas).
+
+## 8. Pendiente de documentar (fases siguientes)
 Componentes, listas tipadas y stores, servicios del frontend, persistencia local (localStorage), endpoints completos, decisiones de UI (glass, paleta, tipografía) y justificación de clases y colecciones.

@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ESTADOS_VISITA, ETIQUETA_ESTADO_VISITA, TONO_ESTADO_VISITA, type EstadoVisita } from '../../core/models';
 import { RelojService } from '../../core/services/reloj.service';
 import { AgendaService, type CriteriosVisitas } from '../../core/state/agenda.service';
@@ -35,8 +35,7 @@ export class VisitasLista {
   protected readonly ui = inject(VisitasUi);
   private readonly agenda = inject(AgendaService);
   private readonly reloj = inject(RelojService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
 
   protected readonly estados = ESTADOS_VISITA;
   protected readonly etiqueta = ETIQUETA_ESTADO_VISITA;
@@ -87,13 +86,14 @@ export class VisitasLista {
         this.abiertoDesdeUrl.set(true);
       });
     });
-    // Al cerrar ese formulario se quitan los parámetros (recargar no lo vuelve a abrir). Se hace al cerrar,
-    // y no al abrir, para no lanzar una navegación encima de la transición de vista que aún está en curso.
+    // Al cerrar ese formulario se quitan los parámetros (recargar no lo vuelve a abrir). Se usa
+    // `Location.replaceState` y no una navegación del router: así no se lanza una segunda transición
+    // de vista que aborte otra en curso (p. ej. si justo después se pulsa un enlace del menú).
     effect(() => {
       if (!this.abiertoDesdeUrl() || this.ui.formulario()) return;
       untracked(() => {
         this.abiertoDesdeUrl.set(false);
-        void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+        this.location.replaceState(this.location.path().split('?')[0]);
       });
     });
   }

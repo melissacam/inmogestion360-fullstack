@@ -7,19 +7,6 @@ import { EnConstruccion } from '../shared/ui/en-construccion/en-construccion';
 import { PageHeader } from '../shared/ui/page-header/page-header';
 
 @Component({
-  selector: 'app-consultas',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, EnConstruccion],
-  template: `
-    <div class="page">
-      <app-page-header eyebrow="Búsqueda avanzada" titulo="Consultas" />
-      <app-en-construccion [fase]="6" titulo="Consultas avanzadas" [items]="['Filtros combinables', 'Casos de demostración', 'Filtros guardados en localStorage']" />
-    </div>
-  `,
-})
-export class ConsultasPage {}
-
-@Component({
   selector: 'app-reportes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PageHeader, EnConstruccion],

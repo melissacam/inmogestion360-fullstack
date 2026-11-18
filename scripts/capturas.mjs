@@ -132,8 +132,42 @@ const ESCENAS = [
   { nombre: 'visitas-historial-inmueble', ruta: async () => `/visitas/historial/inmueble?id=${await idDe('INM-MCH-002')}`, anchos: ['escritorio', 'movil'] },
   { nombre: 'visitas-historial-cliente', ruta: async () => `/visitas/historial/cliente?id=${await clienteConMasVisitas()}`, anchos: ['escritorio', 'movil'] },
 
-  // Fases siguientes (consultas, reportes): se fotografían tal como estén
-  { nombre: 'consultas', ruta: '/consultas', anchos: ['escritorio', 'movil'] },
+  // Consultas (Fase 6)
+  { nombre: 'consultas', ruta: '/consultas', anchos: ['escritorio', 'tablet', 'movil'] },
+  { nombre: 'consultas-filtros-chips', ruta: '/consultas?ciudad=Machala&modalidad=alquiler&pmin=300&pmax=1000&estado=disponible', anchos: ['escritorio'] },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({
+    nombre: `consultas-caso-${n}`,
+    ruta: '/consultas',
+    anchos: n <= 3 ? ['escritorio', 'movil'] : ['escritorio'],
+    preparar: async (p) => {
+      await p.locator('.cs-caso').nth(n - 1).click();
+      await p.waitForSelector('.cd__frase');
+    },
+  })),
+  {
+    nombre: 'consultas-hoja-inferior',
+    ruta: '/consultas?tipo=villa&equip=piscina',
+    anchos: ['movil'],
+    completa: false,
+    preparar: async (p) => {
+      await p.getByRole('button', { name: /^Filtros/ }).click();
+      await p.waitForSelector('dialog.cs-hoja #cf-ciudad');
+    },
+  },
+  {
+    nombre: 'consultas-filtros-guardados',
+    ruta: '/consultas',
+    anchos: ['escritorio'],
+    preparar: async (p) => {
+      for (const [n, nombre] of [[1, 'Casas en Machala'], [3, 'Alquileres baratos']]) {
+        await p.locator('.cs-caso').nth(n - 1).click();
+        await p.fill('#fg-nombre', nombre);
+        await p.getByRole('button', { name: 'Guardar', exact: true }).click();
+      }
+    },
+  },
+
+  // Fases siguientes (reportes): se fotografían tal como estén
   { nombre: 'reportes', ruta: '/reportes', anchos: ['escritorio'] },
   { nombre: 'ficha', ruta: async () => `/reportes/ficha/${await idDe('INM-MCH-002')}`, anchos: ['escritorio'] },
 

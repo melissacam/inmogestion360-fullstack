@@ -103,7 +103,7 @@
   padding-top: var(--s-2);
   @include mobile {
     position: sticky;
-    bottom: calc(-1 * var(--s-5));
+    bottom: 0; // pegada al borde inferior visible del panel (con valor negativo quedaba fuera y no recibía clics)
     margin: 0 calc(-1 * var(--s-4)) calc(-1 * var(--s-5));
     padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom));
     background: var(--glass-bg-strong);

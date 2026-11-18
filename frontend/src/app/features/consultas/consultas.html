@@ -1,0 +1,122 @@
+<div class="page">
+  <app-page-header eyebrow="Búsqueda avanzada" titulo="Consultas" subtitulo="Combina filtros, guarda tus consultas y recorre los casos de demostración. La consulta queda en la URL: puedes recargarla o compartirla." />
+
+  <app-casos-demo (elegido)="alElegirCaso()" />
+
+  <div class="cs-layout">
+    <!-- Escritorio / tablet: panel lateral glass. Móvil: el mismo panel dentro de una hoja inferior. -->
+    @if (!viewport.movil()) {
+      <aside class="cs-lateral" aria-label="Filtros">
+        <div class="cs-panel glass">
+          <h2 class="cs-panel__t"><app-icon name="filter" /> Filtros <span class="cs-badge num" [class.is-on]="store.activos().length">{{ store.activos().length }}</span></h2>
+          <app-panel-filtros />
+        </div>
+        <div class="cs-panel glass">
+          <app-filtros-guardados />
+        </div>
+      </aside>
+    }
+
+    <div class="cs-main">
+      <app-caso-detalle />
+
+      @if (store.muestraResultados()) {
+        <section class="cs-barra glass" aria-label="Resultados y orden">
+          @if (viewport.movil()) {
+            <button type="button" class="btn cs-abrir" (click)="hojaAbierta.set(true)" aria-haspopup="dialog">
+              <app-icon name="filter" /> Filtros
+              @if (store.activos().length) {
+                <span class="cs-badge num is-on">{{ store.activos().length }}</span>
+              }
+            </button>
+          }
+          <p id="cs-resultados" class="cs-contador" aria-live="polite">
+            @if (estadoCarga() === 'listo') {
+              <strong class="num">{{ store.total() }}</strong> de <span class="num">{{ store.totalInmuebles() }}</span> inmuebles
+            } @else {
+              Cargando…
+            }
+          </p>
+          <app-orden-vista selectId="orden-consultas" [orden]="store.orden()" [vista]="store.vista()" (ordenCambiado)="store.ordenar($event)" (vistaCambiada)="store.cambiarVista($event)" />
+        </section>
+
+        @if (store.activos().length) {
+          <div class="cs-chips" role="list" aria-label="Filtros activos">
+            @for (c of store.activos(); track c.clave) {
+              <span class="cs-chip" role="listitem">
+                <span class="cs-chip__txt"><span class="cs-chip__k">{{ c.etiqueta }}:</span> {{ c.valor }}</span>
+                <button type="button" class="cs-chip__x" (click)="store.quitar(c.clave)" [attr.aria-label]="'Quitar filtro ' + c.etiqueta + ': ' + c.valor"><app-icon name="x" /></button>
+              </span>
+            }
+            <button type="button" class="btn btn--ghost btn--sm" (click)="store.limpiar()"><app-icon name="x" /> Limpiar filtros</button>
+          </div>
+        }
+
+        @switch (estadoCarga()) {
+          @case ('cargando') {
+            <div class="cs-skel" aria-busy="true" aria-label="Cargando inmuebles">
+              @for (n of [1, 2, 3]; track n) {
+                <div class="skeleton" style="height: 260px"></div>
+              }
+            </div>
+          }
+          @case ('error') {
+            <div class="card">
+              <app-empty-state icono="wifi-off" titulo="No se pudieron cargar los inmuebles" mensaje="El servidor no responde y no hay una copia local guardada.">
+                <button type="button" class="btn btn--primary" (click)="reintentar()"><app-icon name="refresh" /> Reintentar</button>
+              </app-empty-state>
+            </div>
+          }
+          @default {
+            @if (!store.total()) {
+              <div class="card cs-vacio">
+                <app-empty-state icono="filter" titulo="Ningún inmueble cumple todos los filtros" mensaje="Quita algún filtro (con la ✕ de cada chip) o amplía los rangos de precio y superficie.">
+                  <button type="button" class="btn btn--primary" (click)="store.limpiar()"><app-icon name="x" /> Limpiar filtros</button>
+                </app-empty-state>
+              </div>
+            } @else {
+              <app-inmuebles-resultados
+                [inmuebles]="store.visibles()"
+                [vista]="store.vista()"
+                [orden]="store.orden()"
+                [etiqueta]="'Resultados de la consulta: ' + store.total() + ' inmuebles'"
+                (ordenar)="store.alternarOrden($event)"
+              />
+              <app-paginacion
+                [pagina]="store.pagina()"
+                [totalPaginas]="store.totalPaginas()"
+                [total]="store.total()"
+                [desde]="store.rango().desde"
+                [hasta]="store.rango().hasta"
+                [tamano]="store.tamanoPagina()"
+                [tamanos]="tamanos"
+                (paginaCambiada)="cambiarPagina($event)"
+                (tamanoCambiado)="store.cambiarTamanoPagina($event)"
+              />
+            }
+          }
+        }
+      }
+    </div>
+  </div>
+
+  @if (viewport.movil()) {
+    <dialog #hoja class="modal cs-hoja" aria-labelledby="cs-hoja-t" (cancel)="cerrarHoja($event)" (click)="fondoHoja($event)">
+      @if (hojaAbierta()) {
+        <div class="modal__panel cs-hoja__panel">
+          <span class="cs-hoja__asa" aria-hidden="true"></span>
+          <header class="modal__head">
+            <h2 id="cs-hoja-t">Filtros <span class="cs-badge num" [class.is-on]="store.activos().length">{{ store.activos().length }}</span></h2>
+            <button type="button" class="icon-btn modal__cerrar" (click)="cerrarHoja()" aria-label="Cerrar filtros"><app-icon name="x" /></button>
+          </header>
+          <app-panel-filtros />
+          <hr class="cs-sep" />
+          <app-filtros-guardados (aplicada)="cerrarHoja()" />
+          <div class="modal__actions">
+            <button type="button" class="btn btn--primary" (click)="cerrarHoja()">Ver {{ store.total() }} {{ store.total() === 1 ? 'resultado' : 'resultados' }}</button>
+          </div>
+        </div>
+      }
+    </dialog>
+  }
+</div>

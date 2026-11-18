@@ -30,7 +30,7 @@ export const routes: Routes = [
   {
     path: 'consultas',
     title: 'Consultas',
-    loadComponent: () => import('./features/provisionales').then((m) => m.ConsultasPage),
+    loadComponent: () => import('./features/consultas/consultas').then((m) => m.Consultas),
   },
   {
     path: 'reportes',
