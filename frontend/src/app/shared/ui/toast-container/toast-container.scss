@@ -1,0 +1,74 @@
+@use 'mixins' as *;
+
+.toasts {
+  position: fixed;
+  z-index: 1000;
+  top: calc(var(--nav-h) + var(--s-8));
+  right: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: min(380px, calc(100vw - 2 * var(--s-4)));
+  pointer-events: none;
+
+  @include mobile {
+    top: calc(env(safe-area-inset-top) + var(--s-3) + 52px);
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+
+.toast {
+  @include glass(var(--r-md), true);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4);
+  pointer-events: auto;
+  animation: entrar var(--dur-slow) var(--ease);
+
+  &__icon {
+    margin-top: 2px;
+    width: 20px;
+    height: 20px;
+  }
+  &__body {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-sm);
+    strong {
+      display: block;
+      font-weight: 650;
+      margin-bottom: 2px;
+    }
+    p {
+      color: var(--c-text-2);
+      overflow-wrap: anywhere;
+    }
+  }
+  &__close {
+    width: 32px;
+    height: 32px;
+    margin-top: -4px;
+  }
+
+  &--success .toast__icon {
+    color: var(--c-success);
+  }
+  &--error .toast__icon {
+    color: var(--c-danger);
+  }
+  &--warning .toast__icon {
+    color: var(--c-warning);
+  }
+  &--info .toast__icon {
+    color: var(--c-info);
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}

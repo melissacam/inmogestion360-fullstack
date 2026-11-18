@@ -1,0 +1,34 @@
+<header class="navbar-wrap">
+  <nav class="navbar" aria-label="Navegación principal">
+    <app-brand />
+
+    <ul class="navbar__links" #lista>
+      <li class="navbar__indicator" #indicador role="presentation" aria-hidden="true"></li>
+      @for (item of items; track item.ruta; let i = $index) {
+        <li>
+          <a
+            #enlace
+            class="navbar__link"
+            [routerLink]="item.ruta"
+            [class.is-active]="activo() === i"
+            [attr.aria-current]="activo() === i ? 'page' : null"
+          >
+            <app-icon [name]="item.icono" />
+            <span>{{ item.etiqueta }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <div class="navbar__actions">
+      <span
+        class="status-dot"
+        [class.is-offline]="datos.soloLectura()"
+        role="status"
+        [attr.aria-label]="datos.soloLectura() ? 'Sin conexión con el servidor' : 'Conectado al servidor'"
+        [title]="datos.soloLectura() ? 'Sin conexión: modo solo lectura' : 'Conectado a MongoDB Atlas'"
+      ></span>
+      <app-theme-toggle />
+    </div>
+  </nav>
+</header>

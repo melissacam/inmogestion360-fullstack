@@ -1,0 +1,67 @@
+@use 'mixins' as *;
+
+.dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(440px, calc(100vw - 2 * var(--s-4)));
+  width: 100%;
+  overflow: visible;
+
+  &::backdrop {
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  &[open] {
+    animation: aparecer var(--dur-slow) var(--ease);
+  }
+}
+
+.dialog__panel {
+  @include glass(var(--r-lg), true);
+  padding: var(--s-6);
+  text-align: center;
+  color: var(--c-text);
+
+  h2 {
+    font-size: var(--fs-lg);
+    margin-top: var(--s-3);
+  }
+  p {
+    margin-top: var(--s-2);
+    color: var(--c-text-2);
+  }
+}
+
+.dialog__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+  app-icon {
+    width: 24px;
+    height: 24px;
+  }
+  &.is-danger {
+    background: var(--c-danger-bg);
+    color: var(--c-danger-text);
+  }
+}
+
+.dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

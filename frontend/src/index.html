@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>InmoGestión 360</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Plataforma de gestión inmobiliaria: catálogo, visitas, consultas y reportes.">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101113" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    // Aplica el tema guardado antes del primer pintado (evita el destello de tema incorrecto).
+    try {
+      var p = JSON.parse(localStorage.getItem('ig360:preferencias') || '{}');
+      if (p.tema === 'light' || p.tema === 'dark') document.documentElement.setAttribute('data-theme', p.tema);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

@@ -1,0 +1,5 @@
+// Estilos globales de InmoGestión 360.
+// Tokens → base → componentes globales. Los componentes usan `@use 'mixins' as *;`.
+@use 'tokens';
+@use 'base';
+@use 'components';

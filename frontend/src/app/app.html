@@ -1,0 +1,31 @@
+<!-- Fondo con manchas de color difuminadas: hacen perceptible el efecto de vidrio -->
+<div class="app-bg" aria-hidden="true">
+  <span class="blob blob--1"></span>
+  <span class="blob blob--2"></span>
+  <span class="blob blob--3"></span>
+</div>
+
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<app-navbar />
+
+@if (datos.soloLectura()) {
+  <div class="offline glass" role="status">
+    <app-icon name="wifi-off" />
+    <p>
+      <strong>Sin conexión con el servidor.</strong>
+      Mostrando la copia local{{ datos.copiaDel() ? ' del ' + (datos.copiaDel() | date: 'd MMM, HH:mm') : '' }} · modo solo lectura.
+    </p>
+    <button type="button" class="btn btn--sm" (click)="reintentar()" [disabled]="datos.cargando()">
+      <app-icon name="refresh" /> Reintentar
+    </button>
+  </div>
+}
+
+<main id="contenido" class="contenido" tabindex="-1">
+  <router-outlet />
+</main>
+
+<app-tab-bar />
+<app-toast-container />
+<app-confirm-dialog />

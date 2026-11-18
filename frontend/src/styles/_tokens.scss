@@ -1,0 +1,198 @@
+// ─────────────────────────────────────────────────────────────
+// Design tokens — InmoGestión 360 (estética Apple / visionOS)
+// Todo el color, forma, sombra y movimiento se define aquí.
+// ─────────────────────────────────────────────────────────────
+
+@mixin light-theme {
+  color-scheme: light;
+
+  // Neutros
+  --c-bg: #f5f5f7;
+  --c-surface: #ffffff;
+  --c-surface-2: #fafafc;
+  --c-surface-sunken: #eeeef2;
+  --c-text: #1d1d1f;
+  --c-text-2: #6e6e73;
+  --c-text-3: #86868b;
+  --c-border: rgba(0, 0, 0, 0.08);
+  --c-border-strong: rgba(0, 0, 0, 0.14);
+
+  // Acento (azul niebla) y secundarios
+  --c-accent: #6b8cae; // decorativo, gráficos, foco
+  --c-accent-strong: #567899; // botones / texto sobre claro (contraste AA ≥ 4.5:1 con blanco)
+  --c-accent-soft: rgba(107, 140, 174, 0.14);
+  --c-on-accent: #ffffff;
+  --c-sage: #8fa98f;
+  --c-sand: #d9c9b0;
+  --c-lavender: #a9a3c9;
+
+  // Estados: color base, fondo pastel y texto con contraste AA sobre el pastel
+  --c-success: #6baa8a;
+  --c-success-bg: rgba(107, 170, 138, 0.16);
+  --c-success-text: #2f6b4c;
+  --c-warning: #d9a55b;
+  --c-warning-bg: rgba(217, 165, 91, 0.18);
+  --c-warning-text: #7f5517;
+  --c-danger: #d27c7c;
+  --c-danger-bg: rgba(210, 124, 124, 0.16);
+  --c-danger-text: #973f3f;
+  --c-info: #7fa7c9;
+  --c-info-bg: rgba(127, 167, 201, 0.16);
+  --c-info-text: #335f84;
+
+  // Liquid glass
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --glass-sheen: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 8px 32px rgba(30, 40, 60, 0.08);
+
+  // Manchas de color del fondo (dan "material" al vidrio)
+  --blob-1: rgba(107, 140, 174, 0.5);
+  --blob-2: rgba(143, 169, 143, 0.42);
+  --blob-3: rgba(169, 163, 201, 0.48);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.04), 0 16px 40px rgba(0, 0, 0, 0.1);
+  --scrim: rgba(29, 29, 31, 0.22);
+  --c-indicator: #ffffff; // píldora del enlace activo en la navegación
+}
+
+@mixin dark-theme {
+  color-scheme: dark;
+
+  --c-bg: #101113;
+  --c-surface: #1c1c1e;
+  --c-surface-2: #232326;
+  --c-surface-sunken: #161618;
+  --c-text: #f5f5f7;
+  --c-text-2: #a1a1a6;
+  --c-text-3: #8a8a8f;
+  --c-border: rgba(255, 255, 255, 0.1);
+  --c-border-strong: rgba(255, 255, 255, 0.18);
+
+  --c-accent: #8fb0d2;
+  --c-accent-strong: #9dbbdb;
+  --c-accent-soft: rgba(143, 176, 210, 0.16);
+  --c-on-accent: #0f1a26;
+  --c-sage: #a3bca3;
+  --c-sand: #d9c9b0;
+  --c-lavender: #bdb7dc;
+
+  --c-success: #7fc09f;
+  --c-success-bg: rgba(127, 192, 159, 0.16);
+  --c-success-text: #9ed6b8;
+  --c-warning: #e4b56f;
+  --c-warning-bg: rgba(228, 181, 111, 0.16);
+  --c-warning-text: #f0cb92;
+  --c-danger: #e08f8f;
+  --c-danger-bg: rgba(224, 143, 143, 0.16);
+  --c-danger-text: #f0b0b0;
+  --c-info: #95b9d8;
+  --c-info-bg: rgba(149, 185, 216, 0.16);
+  --c-info-text: #b8d2ea;
+
+  --glass-bg: rgba(30, 31, 34, 0.55);
+  --glass-bg-strong: rgba(30, 31, 34, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.1);
+  --glass-sheen: rgba(255, 255, 255, 0.28);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+
+  --blob-1: rgba(107, 140, 174, 0.42);
+  --blob-2: rgba(143, 169, 143, 0.26);
+  --blob-3: rgba(169, 163, 201, 0.34);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.45);
+  --c-indicator: rgba(255, 255, 255, 0.13);
+}
+
+:root {
+  // Tipografía
+  --font-sans: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --fs-xs: 0.75rem; //  12
+  --fs-sm: 0.8125rem; // 13
+  --fs-base: 0.9375rem; // 15
+  --fs-md: 1rem; // 16
+  --fs-lg: 1.1875rem; // 19
+  --fs-xl: 1.5rem; // 24
+  --fs-2xl: 2rem; // 32
+  --fs-3xl: 2.5rem; // 40
+  --lh-body: 1.5;
+  --lh-tight: 1.15;
+  --tracking-tight: -0.02em;
+
+  // Espaciado (escala de 4 px)
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+
+  // Formas
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+
+  // Movimiento
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 200ms;
+  --dur-slow: 360ms;
+
+  // Vidrio (parámetros)
+  --glass-blur: 24px;
+  --glass-saturate: 180%;
+  --glass-sheen-opacity: 1;
+
+  // Layout
+  --content-max: 1240px;
+  --nav-h: 60px;
+  --tabbar-h: 64px;
+
+  @include light-theme;
+}
+
+// Tema oscuro: sistema (si el usuario no fijó "claro") o forzado con data-theme
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-theme;
+  }
+}
+:root[data-theme='dark'] {
+  @include dark-theme;
+}
+
+// Accesibilidad: sin transparencias → superficies sólidas
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: var(--c-surface);
+    --glass-bg-strong: var(--c-surface);
+    --glass-border: var(--c-border);
+    --glass-highlight: transparent;
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+    --glass-sheen-opacity: 0;
+    --blob-1: transparent;
+    --blob-2: transparent;
+    --blob-3: transparent;
+  }
+}
+
+// Accesibilidad: sin animaciones
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

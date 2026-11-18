@@ -1,0 +1,102 @@
+@use 'mixins' as *;
+
+:host {
+  position: relative;
+  display: block;
+  min-height: 100dvh;
+}
+
+// ── Fondo ──
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--c-bg);
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  animation: deriva 28s var(--ease) infinite alternate;
+
+  &--1 {
+    width: 46vmax;
+    height: 46vmax;
+    top: -14vmax;
+    left: -10vmax;
+    background: radial-gradient(circle at 40% 40%, var(--blob-1), transparent 66%);
+  }
+  &--2 {
+    width: 40vmax;
+    height: 40vmax;
+    top: 18vh;
+    right: -14vmax;
+    background: radial-gradient(circle at 50% 50%, var(--blob-2), transparent 70%);
+    animation-delay: -9s;
+  }
+  &--3 {
+    width: 38vmax;
+    height: 38vmax;
+    bottom: -16vmax;
+    left: 24vw;
+    background: radial-gradient(circle at 50% 50%, var(--blob-3), transparent 70%);
+    animation-delay: -18s;
+  }
+}
+@keyframes deriva {
+  to {
+    transform: translate3d(4vmax, 3vmax, 0) scale(1.08);
+  }
+}
+
+// ── Accesibilidad: saltar al contenido ──
+.skip-link {
+  position: fixed;
+  z-index: 1100;
+  top: var(--s-2);
+  left: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--c-accent-strong);
+  color: var(--c-on-accent);
+  transform: translateY(-200%);
+  &:focus {
+    transform: none;
+  }
+}
+
+.contenido {
+  display: block;
+  outline: none;
+}
+
+// ── Aviso sin conexión ──
+.offline {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: min(var(--content-max), calc(100% - 2 * var(--s-6)));
+  margin: var(--s-4) auto 0;
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  color: var(--c-warning-text);
+  font-size: var(--fs-sm);
+
+  app-icon {
+    flex: none;
+    color: var(--c-warning);
+  }
+  p {
+    flex: 1;
+    color: var(--c-text-2);
+  }
+  strong {
+    color: var(--c-text);
+  }
+  @include mobile {
+    width: calc(100% - 2 * var(--s-4));
+    flex-wrap: wrap;
+  }
+}

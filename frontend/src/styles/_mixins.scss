@@ -1,0 +1,102 @@
+// Mixins reutilizables. Uso en componentes: `@use 'mixins' as *;`
+
+$bp-mobile: 767.98px; // < 768 px → móvil
+$bp-tablet: 1023.98px;
+
+@mixin mobile {
+  @media (max-width: $bp-mobile) {
+    @content;
+  }
+}
+@mixin desde-tablet {
+  @media (min-width: 768px) {
+    @content;
+  }
+}
+@mixin hasta-tablet {
+  @media (max-width: $bp-tablet) {
+    @content;
+  }
+}
+
+/// Liquid glass: vidrio translúcido con desenfoque, borde luminoso y brillo superior.
+/// Usa ::before para el brillo → el elemento no debe usar ::before para otra cosa.
+@mixin glass($radius: var(--r-lg), $strong: false) {
+  position: relative;
+  isolation: isolate;
+  @if $strong {
+    background: var(--glass-bg-strong);
+  } @else {
+    background: var(--glass-bg);
+  }
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  border-radius: $radius;
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    // Brillo degradado sólo sobre el borde superior
+    background: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 38%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: var(--glass-sheen-opacity);
+  }
+}
+
+/// Tarjeta sólida estándar
+@mixin card($radius: var(--r-lg)) {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius;
+  box-shadow: var(--shadow-md);
+}
+
+/// Elevación sutil al pasar el cursor
+@mixin hover-lift {
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+  }
+}
+
+@mixin focus-ring {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+@mixin titulo($size: var(--fs-2xl)) {
+  font-size: $size;
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
