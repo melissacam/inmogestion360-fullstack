@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ClientesApi, InmueblesApi, OficinasApi, PropietariosApi, VisitasApi } from '../api/recursos.api';
 import {
   ESTADOS_VISITA_ACTIVOS,
+  ETIQUETA_TIPO,
   type Cliente,
   type ClienteDatos,
   type CrearVisitaDatos,
@@ -19,59 +20,13 @@ import { EntityStore } from './entity-store';
 const porTexto = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 const nombreCompleto = (p: { nombres: string; apellidos: string }) => `${p.apellidos} ${p.nombres}`;
 
-@Injectable({ providedIn: 'root' })
-export class OficinasStore extends EntityStore<Oficina, OficinaDatos> {
-  protected readonly api = inject(OficinasApi);
-  protected readonly coleccion = 'oficinas';
-  protected comparar(a: Oficina, b: Oficina) {
-    return porTexto(a.codigo, b.codigo);
+/** Cuenta elementos por clave (p. ej. inmuebles por propietario). */
+function contarPor<T>(items: readonly T[], clave: (item: T) => (string | null | undefined)[]): ReadonlyMap<string, number> {
+  const mapa = new Map<string, number>();
+  for (const item of items) {
+    for (const k of new Set(clave(item))) if (k) mapa.set(k, (mapa.get(k) ?? 0) + 1);
   }
-
-  async reasignar(id: string, nuevaOficinaId: string, relacion: 'responsable' | 'llaves' | 'ambas' = 'ambas') {
-    this.exigirConexion();
-    const r = await firstValueFrom(this.api.reasignar(id, nuevaOficinaId, relacion));
-    return r;
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class PropietariosStore extends EntityStore<Propietario, PropietarioDatos> {
-  protected readonly api = inject(PropietariosApi);
-  protected readonly coleccion = 'propietarios';
-  protected comparar(a: Propietario, b: Propietario) {
-    return porTexto(nombreCompleto(a), nombreCompleto(b));
-  }
-
-  async reasignar(id: string, nuevoPropietarioId: string) {
-    this.exigirConexion();
-    return firstValueFrom(this.api.reasignar(id, nuevoPropietarioId));
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class ClientesStore extends EntityStore<Cliente, ClienteDatos> {
-  protected readonly api = inject(ClientesApi);
-  protected readonly coleccion = 'clientes';
-  protected comparar(a: Cliente, b: Cliente) {
-    return porTexto(nombreCompleto(a), nombreCompleto(b));
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class InmueblesStore extends EntityStore<Inmueble, InmuebleDatos> {
-  protected readonly api = inject(InmueblesApi);
-  protected readonly coleccion = 'inmuebles';
-  protected comparar(a: Inmueble, b: Inmueble) {
-    return porTexto(a.referencia, b.referencia);
-  }
-
-  /** Ciudades presentes (para selectores de filtros). */
-  readonly ciudades = computed(() => [...new Set(this.items().map((i) => i.ciudad))].sort(porTexto));
-
-  /** Tras reasignaciones masivas en el backend, la lista local debe refrescarse. */
-  refrescar() {
-    return this.cargar(true);
-  }
+  return mapa;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -81,8 +36,15 @@ export class VisitasStore extends EntityStore<Visita, CrearVisitaDatos> {
   protected comparar(a: Visita, b: Visita) {
     return `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`);
   }
+  protected textoBusqueda(v: Visita) {
+    return [v.fecha, v.hora, v.estado, v.comentario, v.inmuebleSnapshot?.referencia].join(' ');
+  }
 
   readonly activas = computed(() => this.items().filter((v) => ESTADOS_VISITA_ACTIVOS.includes(v.estado)));
+  /** Visitas (todas) por cliente → la regla 6 impide borrar clientes con visitas. */
+  readonly conteoPorCliente = computed(() => contarPor(this.items(), (v) => [v.clienteId]));
+  /** Visitas activas por inmueble → la regla 6 impide borrar inmuebles con visitas activas. */
+  readonly activasPorInmueble = computed(() => contarPor(this.activas(), (v) => [v.inmuebleId]));
 
   async reprogramar(id: string, datos: { fecha: string; hora: string; motivo?: string }): Promise<Visita> {
     this.exigirConexion();
@@ -109,3 +71,90 @@ export class VisitasStore extends EntityStore<Visita, CrearVisitaDatos> {
     return firstValueFrom(this.api.disponibilidad(q));
   }
 }
+
+@Injectable({ providedIn: 'root' })
+export class InmueblesStore extends EntityStore<Inmueble, InmuebleDatos> {
+  protected readonly api = inject(InmueblesApi);
+  private readonly visitas = inject(VisitasStore);
+  protected readonly coleccion = 'inmuebles';
+  protected comparar(a: Inmueble, b: Inmueble) {
+    return porTexto(a.referencia, b.referencia);
+  }
+  protected textoBusqueda(i: Inmueble) {
+    return [i.referencia, ETIQUETA_TIPO[i.tipo], i.direccion, i.ciudad, i.canton, i.zona, i.descripcion].join(' ');
+  }
+
+  /** Ciudades presentes (para selectores de filtros). */
+  readonly ciudades = computed(() => [...new Set(this.items().map((i) => i.ciudad))].sort(porTexto));
+  readonly conteoPorPropietario = computed(() => contarPor(this.items(), (i) => [i.propietarioId]));
+  /** Inmuebles en los que la oficina es responsable o custodia las llaves. */
+  readonly conteoPorOficina = computed(() => contarPor(this.items(), (i) => [i.oficinaResponsableId, i.oficinaLlavesId]));
+
+  /** Tras reasignaciones masivas en el backend, la lista local debe refrescarse. */
+  refrescar() {
+    return this.cargar(true);
+  }
+
+  /** Regla 7: el backend conserva las visitas históricas con un snapshot → se refresca el store de visitas. */
+  override async eliminar(id: string, opciones: { silencioso?: boolean } = {}): Promise<void> {
+    await super.eliminar(id, opciones);
+    void this.visitas.cargar(true).catch(() => undefined);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class OficinasStore extends EntityStore<Oficina, OficinaDatos> {
+  protected readonly api = inject(OficinasApi);
+  private readonly inmuebles = inject(InmueblesStore);
+  protected readonly coleccion = 'oficinas';
+  protected comparar(a: Oficina, b: Oficina) {
+    return porTexto(a.codigo, b.codigo);
+  }
+  protected textoBusqueda(o: Oficina) {
+    return [o.codigo, o.nombre, o.ciudad, o.canton, o.direccion, o.responsable, o.email, o.telefono].join(' ');
+  }
+
+  /** Mueve los inmuebles de una oficina a otra (regla 6) y refresca la lista de inmuebles. */
+  async reasignar(id: string, nuevaOficinaId: string, relacion: 'responsable' | 'llaves' | 'ambas' = 'ambas') {
+    this.exigirConexion();
+    const r = await firstValueFrom(this.api.reasignar(id, nuevaOficinaId, relacion));
+    await this.inmuebles.refrescar();
+    return r;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class PropietariosStore extends EntityStore<Propietario, PropietarioDatos> {
+  protected readonly api = inject(PropietariosApi);
+  private readonly inmuebles = inject(InmueblesStore);
+  protected readonly coleccion = 'propietarios';
+  protected comparar(a: Propietario, b: Propietario) {
+    return porTexto(nombreCompleto(a), nombreCompleto(b));
+  }
+  protected textoBusqueda(p: Propietario) {
+    return [p.cedula, p.nombres, p.apellidos, p.email, p.telefono, p.direccion].join(' ');
+  }
+
+  /** Mueve todos los inmuebles a otro propietario (regla 6) y refresca la lista de inmuebles. */
+  async reasignar(id: string, nuevoPropietarioId: string) {
+    this.exigirConexion();
+    const r = await firstValueFrom(this.api.reasignar(id, nuevoPropietarioId));
+    await this.inmuebles.refrescar();
+    return r;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ClientesStore extends EntityStore<Cliente, ClienteDatos> {
+  protected readonly api = inject(ClientesApi);
+  protected readonly coleccion = 'clientes';
+  protected comparar(a: Cliente, b: Cliente) {
+    return porTexto(nombreCompleto(a), nombreCompleto(b));
+  }
+  protected textoBusqueda(c: Cliente) {
+    return [c.cedula, c.nombres, c.apellidos, c.email, c.telefono, c.preferencias?.notas].join(' ');
+  }
+}
+
+/** Nombre "Apellidos Nombres" para listados ordenados. */
+export { nombreCompleto };

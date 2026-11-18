@@ -43,7 +43,7 @@ export abstract class CrudApi<T extends Entidad, TDatos> {
     return this.http.put<ApiRespuesta<T>>(`${this.url}/${id}`, datos).pipe(map((r) => r.data));
   }
 
-  eliminar(id: string): Observable<unknown> {
-    return this.http.delete<ApiRespuesta<unknown>>(`${this.url}/${id}`).pipe(map((r) => r.data));
+  eliminar(id: string, context?: HttpContext): Observable<unknown> {
+    return this.http.delete<ApiRespuesta<unknown>>(`${this.url}/${id}`, { context }).pipe(map((r) => r.data));
   }
 }

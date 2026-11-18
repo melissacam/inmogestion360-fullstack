@@ -3,12 +3,13 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { DatosService } from '../../core/state/datos.service';
 import { Icon, type NombreIcono } from '../../shared/ui/icon/icon';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { ReasignarDialog } from './reasignar-dialog';
 
-/** Contenedor de Mantenimiento: control segmentado para las 4 entidades + outlet hijo. */
+/** Contenedor de Mantenimiento: control segmentado para las 4 entidades + outlet hijo + diálogo de reasignación. */
 @Component({
   selector: 'app-mantenimiento-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, PageHeader, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, PageHeader, Icon, ReasignarDialog],
   template: `
     <div class="page">
       <app-page-header eyebrow="Administración" titulo="Mantenimiento" subtitulo="Altas, ediciones y bajas de inmuebles, propietarios, oficinas y clientes." />
@@ -22,6 +23,8 @@ import { PageHeader } from '../../shared/ui/page-header/page-header';
         }
       </nav>
       <router-outlet />
+      <!-- Flujo de la regla 6: aparece ante un 409 al borrar propietario u oficina -->
+      <app-reasignar-dialog />
     </div>
   `,
   styles: `

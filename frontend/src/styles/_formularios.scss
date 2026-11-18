@@ -1,0 +1,567 @@
+// Formularios de mantenimiento, tablas de datos (→ tarjetas en móvil) y utilidades asociadas.
+@use 'mixins' as *;
+
+// ── Estados de campo (complementan .field de _components) ──
+.field {
+  min-width: 0;
+  &--doble {
+    grid-column: span 2;
+    @include mobile {
+      grid-column: auto;
+    }
+  }
+  &--completo {
+    grid-column: 1 / -1;
+  }
+  .field__req {
+    color: var(--c-danger-text);
+    margin-left: 2px;
+  }
+  .field__msg:empty {
+    display: none;
+  }
+  .field__error,
+  .field__status,
+  .field__ok,
+  .field__hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: var(--fs-xs);
+    line-height: 1.45;
+    app-icon {
+      width: 14px;
+      height: 14px;
+      margin-top: 1px;
+    }
+  }
+  .field__error {
+    font-weight: 550;
+    color: var(--c-danger-text);
+  }
+  .field__status {
+    color: var(--c-info-text);
+    font-weight: 550;
+    align-items: center;
+  }
+  .field__ok {
+    color: var(--c-success-text);
+    font-weight: 550;
+  }
+  .field__hint {
+    color: var(--c-text-3);
+  }
+  &.is-invalid .input,
+  &.is-invalid .select,
+  &.is-invalid .textarea {
+    border-color: var(--c-danger);
+  }
+}
+
+.select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E6E73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+}
+
+/// Prefijo/sufijo dentro del input ("$", "m²", "USD/mes")
+.input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  .input-group__prefix,
+  .input-group__suffix {
+    position: absolute;
+    color: var(--c-text-3);
+    font-size: var(--fs-sm);
+    pointer-events: none;
+  }
+  .input-group__prefix {
+    left: 14px;
+  }
+  .input-group__suffix {
+    right: 14px;
+  }
+  .input--prefix {
+    padding-left: 30px;
+  }
+  .input--suffix {
+    padding-right: 64px;
+  }
+}
+
+// ── Spinner ──
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: girar 0.7s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ── Avisos en línea ──
+.callout {
+  display: flex;
+  gap: var(--s-3);
+  align-items: flex-start;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-info-bg);
+  color: var(--c-info-text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  > app-icon {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+  }
+  &--warning {
+    background: var(--c-warning-bg);
+    color: var(--c-warning-text);
+  }
+  &--danger {
+    background: var(--c-danger-bg);
+    color: var(--c-danger-text);
+  }
+  &--success {
+    background: var(--c-success-bg);
+    color: var(--c-success-text);
+  }
+}
+
+// ── Interruptor (checkbox estilo iOS) ──
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 42px;
+  font-size: var(--fs-base);
+  color: var(--c-text);
+  cursor: pointer;
+  input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    border-radius: var(--r-pill);
+    background: var(--c-border-strong);
+    transition: background-color var(--dur) var(--ease);
+    cursor: pointer;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform var(--dur) var(--ease);
+    }
+    &:checked {
+      background: var(--c-success);
+      &::after {
+        transform: translateX(18px);
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--c-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// ── Grupo de chips seleccionables (checkbox / radio) ──
+.choice-group {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  legend {
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+  .choice-group__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+}
+.choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+  user-select: none;
+  input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  app-icon {
+    width: 14px;
+    height: 14px;
+    display: none;
+  }
+  &:has(input:checked) {
+    background: var(--c-accent-soft);
+    border-color: transparent;
+    color: var(--c-accent-strong);
+    app-icon {
+      display: inline-block;
+    }
+  }
+  &:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px var(--c-accent-soft);
+    border-color: var(--c-accent);
+  }
+  &:has(input:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// ── Formularios de página ──
+.form-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+.form-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  h2 {
+    font-size: var(--fs-xl);
+  }
+}
+.form-card {
+  @include card;
+  padding: var(--s-6);
+  @include mobile {
+    padding: var(--s-5) var(--s-4);
+  }
+}
+.form-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-5);
+  h3 {
+    font-size: var(--fs-md);
+  }
+  p {
+    font-size: var(--fs-sm);
+    color: var(--c-text-2);
+  }
+}
+.form-card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+  app-icon {
+    width: 18px;
+    height: 18px;
+  }
+  &--sage {
+    background: color-mix(in srgb, var(--c-sage) 22%, transparent);
+    color: var(--c-success-text);
+  }
+  &--lavender {
+    background: color-mix(in srgb, var(--c-lavender) 26%, transparent);
+    color: color-mix(in srgb, var(--c-lavender) 45%, var(--c-text));
+  }
+  &--sand {
+    background: color-mix(in srgb, var(--c-sand) 40%, transparent);
+    color: var(--c-warning-text);
+  }
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--s-5) var(--s-4);
+  @include mobile {
+    grid-template-columns: 1fr;
+    gap: var(--s-4);
+  }
+}
+.form-card > * + .form-grid,
+.form-card > .form-grid + *,
+.form-card > .callout + * {
+  margin-top: var(--s-5);
+}
+.form-actions {
+  @include glass(var(--r-pill), true);
+  position: sticky;
+  bottom: var(--s-4);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-5);
+  .form-actions__info {
+    margin-right: auto;
+    font-size: var(--fs-sm);
+    color: var(--c-text-2);
+  }
+  @include mobile {
+    bottom: calc(var(--tabbar-h) + var(--s-5));
+    border-radius: var(--r-lg);
+    padding: var(--s-2);
+    .form-actions__info {
+      display: none;
+    }
+    .btn {
+      flex: 1;
+    }
+  }
+}
+
+// ── Barra de herramientas de listados ──
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--s-4);
+  .toolbar__count {
+    font-size: var(--fs-sm);
+    color: var(--c-text-2);
+  }
+  .toolbar__spacer {
+    flex: 1;
+  }
+  @include mobile {
+    .toolbar__spacer {
+      display: none;
+    }
+    .btn--primary {
+      width: 100%;
+    }
+  }
+}
+
+// ── Tablas de datos: en móvil cada fila pasa a ser una tarjeta ──
+.table-card {
+  @include card;
+  overflow-x: auto;
+  @include mobile {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    overflow: visible;
+  }
+}
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-sm);
+  th {
+    padding: var(--s-3) var(--s-4);
+    text-align: left;
+    font-size: var(--fs-xs);
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-3);
+    border-bottom: 1px solid var(--c-border);
+    white-space: nowrap;
+  }
+  td {
+    padding: var(--s-3) var(--s-4);
+    border-bottom: 1px solid var(--c-border);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  tbody tr {
+    transition: background-color var(--dur) var(--ease);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--c-surface-2);
+      }
+    }
+  }
+  th.num,
+  td.num {
+    text-align: right;
+  }
+  .cell-main {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+    strong {
+      display: block;
+      font-weight: 620;
+      color: var(--c-text);
+    }
+    small {
+      display: block;
+      color: var(--c-text-2);
+      font-size: var(--fs-xs);
+    }
+  }
+  .cell-actions {
+    white-space: nowrap;
+    text-align: right;
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+    }
+  }
+  .thumb {
+    width: 56px;
+    height: 42px;
+    flex: none;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--c-surface-sunken);
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--c-accent-soft);
+    color: var(--c-accent-strong);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+
+  @include mobile {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    &,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+    tbody {
+      display: grid;
+      gap: var(--s-3);
+    }
+    tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s-3) var(--s-4);
+      padding: var(--s-4);
+      border-radius: var(--r-md);
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      box-shadow: var(--shadow-sm);
+    }
+    td {
+      padding: 0;
+      border: 0;
+      min-width: 0;
+      &[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--c-text-3);
+      }
+      &.num {
+        text-align: left;
+      }
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    td.cell-full {
+      grid-column: 1 / -1;
+    }
+    td.cell-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--s-1);
+      padding-top: var(--s-3);
+      border-top: 1px solid var(--c-border);
+    }
+  }
+}
+
+.icon-btn--danger {
+  @media (hover: hover) {
+    &:hover {
+      background: var(--c-danger-bg);
+      color: var(--c-danger-text);
+    }
+  }
+}
+
+// ── Utilidades ──
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.link {
+  color: var(--c-accent-strong);
+  font-weight: 560;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// Enlaces con aspecto de botón deshabilitados (modo solo lectura)
+.btn.is-disabled,
+.icon-btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}

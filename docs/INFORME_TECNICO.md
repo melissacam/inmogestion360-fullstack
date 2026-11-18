@@ -54,19 +54,41 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 | Disponibles en alquiler | `estado = disponible` y `modalidad ∈ {alquiler, ambas}` |
 | Visitas próximas | Visitas activas con fecha/hora ≥ ahora (hora de Ecuador) |
 
-## 3. Reglas de negocio y dónde se validan (backend)
+## 3. Reglas de negocio y dónde se validan
 
-| # | Regla | Backend |
-|---|---|---|
-| 1 | Referencia única; superficie y precios > 0 | zod (`inmueble.schema.ts`) + `asegurarUnico` + índice único → 409 |
-| 2 | Precios coherentes con la modalidad | `precioCoherente` (zod `superRefine`) → 400 |
-| 3 | Campos obligatorios por tipo | unión discriminada zod + validadores de cada discriminator Mongoose |
-| 4 | Visitas: cliente/inmueble existentes, fecha/hora válidas, futuro, 08:00–18:00, no a vendidos/inactivos | `visitas.service.ts` (`evaluarFranja`) |
-| 5 | Sin dos visitas activas en el mismo inmueble/fecha/hora | servicio + índice único parcial → 409 |
-| 6 | No borrar propietario/oficina con inmuebles, cliente con visitas, inmueble con visitas activas | servicios (`eliminar`) → 409 con conteo y listado |
-| 7 | Borrado coherente de visitas históricas | `inmuebles.service.ts` (`eliminar`, transacción) |
+| # | Regla | Backend | Frontend |
+|---|---|---|---|
+| 1 | Referencia única; superficie y precios > 0 | zod (`inmueble.schema.ts`) + `asegurarUnico` + índice único → 409 | `V.referencia()` + validador asíncrono `referenciaDisponible` (debounce 450 ms) + `V.positivo()` |
+| 2 | Precios coherentes con la modalidad | `precioCoherente` (zod `superRefine`) → 400 | `InmuebleForm.aplicarModalidad`: habilita/deshabilita y **limpia** el precio que deja de aplicar |
+| 3 | Campos obligatorios por tipo | unión discriminada zod + validadores de cada discriminator Mongoose | tabla `CARACTERISTICAS` (un `FormGroup` por subclase; sólo el del tipo activo está habilitado) |
+| 4 | Visitas: cliente/inmueble existentes, fecha/hora válidas, futuro, 08:00–18:00, no a vendidos/inactivos | `visitas.service.ts` (`evaluarFranja`) | *(Fase 5)* |
+| 5 | Sin dos visitas activas en el mismo inmueble/fecha/hora | servicio + índice único parcial → 409 | *(Fase 5)* |
+| 6 | No borrar propietario/oficina con inmuebles, cliente con visitas, inmueble con visitas activas | servicios (`eliminar`) → 409 con conteo y listado | `BajasService` + `ReasignarDialog` (POST `/:id/reasignar`); 409 de cliente/inmueble → toast con el motivo |
+| 7 | Borrado coherente de visitas históricas | `inmuebles.service.ts` (`eliminar`, transacción) | aviso en la confirmación; tras borrar se recarga el store de visitas |
 
-*(La columna "Frontend" se completa en las fases de formularios.)*
+## 4. Mantenimiento y formularios (Fase 3)
 
-## 4. Pendiente de documentar (fases siguientes)
+### 4.1 Formularios
+- **Typed Reactive Forms** con `NonNullableFormBuilder`. Una base común (`FormularioBase`) gestiona alta/edición (`:id` por `withComponentInputBinding`), estado "no encontrado", guardado y errores del servidor.
+- **Validadores propios** (`shared/forms/validadores.ts`) que devuelven el mensaje ya redactado (`{ clave: 'mensaje' }`). Replican las reglas zod; el backend vuelve a validarlo todo.
+- **Mensajes**: `app-campo` muestra bajo cada input un único mensaje (error › "Verificando…" › confirmación › ayuda) cuando el control está *touched*, y conecta `aria-invalid`/`aria-describedby`.
+- **Al guardar**: se marcan todos los campos, se espera a los validadores asíncronos y, si hay errores, aparece un **resumen enlazado** que recibe el foco. Mientras se envía, el botón queda deshabilitado ("Guardando…"). Los 400/409 del backend se asignan al campo correspondiente (`precio.venta`, `referencia`…).
+- **Referencia única**: Angular cancela la validación anterior en cada tecla, así que un `timer` de 450 ms actúa como debounce. Verificado: 11 teclas producen **1** petición. En edición, la referencia propia no se consulta.
+- **Unicidad de cédula y código de oficina**: se comprueba contra la lista del store y la respalda el 409 `DUPLICATE` del backend.
+- **Salir con cambios sin guardar** pide confirmación (guard `salirSinGuardarGuard`).
+
+### 4.2 Bajas y reasignación (regla 6)
+1. Diálogo de confirmación propio, con contexto (número de inmuebles o de visitas).
+2. Si el backend responde 409 `INTEGRITY` al borrar un propietario o una oficina, la petición va sin toast y se abre `ReasignarDialog` con los inmuebles que devuelve `details.inmuebles` (para oficinas, con su relación: responsable / llaves).
+3. Desde ese diálogo se puede: reasignar todos a otro destino (en oficinas, eligiendo qué relación mover) y opcionalmente completar la baja; o ir a editar cada inmueble por separado.
+4. La baja posterior sólo se ofrece si la reasignación cubre todas las relaciones; si no, el backend volvería a responder 409.
+
+### 4.3 Listados
+- La búsqueda vive en el store (`EntityStore.filtrarPorTexto`): índice normalizado sin tildes, todas las palabras deben coincidir y siempre devuelve una copia. La vista sólo aplica un debounce de 250 ms a lo que escribe el usuario.
+- Tablas semánticas (`caption`, `scope`) que por debajo de 768 px pasan a tarjetas por CSS (`td[data-label]`).
+
+### 4.4 Ajuste en el backend
+- `textoRequerido` genera mensajes neutros en género ("Campo obligatorio: la dirección"). Antes producía "La dirección es obligatorio".
+
+## 5. Pendiente de documentar (fases siguientes)
 Componentes, listas tipadas y stores, servicios del frontend, persistencia local (localStorage), endpoints completos, decisiones de UI (glass, paleta, tipografía) y justificación de clases y colecciones.

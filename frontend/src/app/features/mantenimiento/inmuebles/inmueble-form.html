@@ -1,0 +1,319 @@
+@if (noEncontrado()) {
+  <app-form-no-encontrado entidad="inmueble" volver="/mantenimiento/inmuebles" icono="home" />
+} @else {
+  <form class="form-page" [formGroup]="form" (ngSubmit)="guardar()" novalidate [attr.aria-busy]="enviando() || cargandoRegistro()">
+    <app-form-cabecera [titulo]="titulo()" [edicion]="esEdicion()" volver="/mantenimiento/inmuebles" />
+    <app-resumen-errores [errores]="errores()" [generales]="generales()" [visible]="mostrarResumen()" [intento]="intento()" />
+
+    <!-- 1 · Tipo e identificación -->
+    <section class="form-card" aria-labelledby="sec-tipo">
+      <div class="form-card__head">
+        <div class="form-card__icon"><app-icon name="tag" /></div>
+        <div>
+          <h3 id="sec-tipo">Tipo e identificación</h3>
+          <p>El tipo define las características que se piden más abajo.</p>
+        </div>
+      </div>
+
+      <fieldset class="tipos" [disabled]="c.tipo.disabled">
+        <legend class="sr-only">Tipo de inmueble</legend>
+        @for (t of tipos; track t) {
+          <label class="tipo" [class.is-active]="tipo() === t">
+            <input type="radio" formControlName="tipo" [value]="t" />
+            <span class="tipo__icon"><app-icon [name]="iconoTipo[t]" /></span>
+            <span class="tipo__text">
+              <strong>{{ etiquetaTipo[t] }}</strong>
+              <small>{{ descripcionTipo[t] }}</small>
+            </span>
+          </label>
+        }
+      </fieldset>
+      @if (c.tipo.disabled) {
+        <p class="callout"><app-icon name="info" /> El tipo no se puede cambiar una vez creado el inmueble (decisión de la Fase 1). Para otro tipo, registra un inmueble nuevo.</p>
+      }
+
+      <div class="form-grid">
+        <app-campo
+          para="i-referencia"
+          etiqueta="Referencia"
+          [control]="c.referencia"
+          obligatorio
+          textoVerificando="Verificando disponibilidad…"
+          mensajeOk="Referencia disponible"
+          [ayuda]="'Formato INM-XXX-000. Se comprueba en el servidor ' + debounceMs + ' ms después de dejar de escribir.'"
+        >
+          <div class="ref">
+            <input id="i-referencia" class="input ref__input" formControlName="referencia" autocomplete="off" spellcheck="false" placeholder="INM-MCH-001" />
+            @if (!esEdicion()) {
+              <button type="button" class="btn btn--sm btn--ghost" (click)="sugerirReferencia()" title="Siguiente referencia libre según la oficina responsable">
+                <app-icon name="sparkles" /> Sugerir
+              </button>
+            }
+          </div>
+        </app-campo>
+        <app-campo para="i-estado" etiqueta="Estado" [control]="c.estado" obligatorio>
+          <select id="i-estado" class="select" formControlName="estado">
+            @for (e of estados; track e) {
+              <option [value]="e">{{ etiquetaEstado[e] }}</option>
+            }
+          </select>
+        </app-campo>
+      </div>
+    </section>
+
+    <!-- 2 · Ubicación y superficie -->
+    <section class="form-card" aria-labelledby="sec-ubicacion">
+      <div class="form-card__head">
+        <div class="form-card__icon form-card__icon--sage"><app-icon name="map-pin" /></div>
+        <div>
+          <h3 id="sec-ubicacion">Ubicación y superficie</h3>
+          <p>Ciudad, cantón y zona alimentan los filtros del catálogo y las consultas.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <app-campo para="i-direccion" etiqueta="Dirección" [control]="c.direccion" obligatorio ancho="doble">
+          <input id="i-direccion" class="input" formControlName="direccion" autocomplete="street-address" />
+        </app-campo>
+        <app-campo para="i-ciudad" etiqueta="Ciudad" [control]="c.ciudad" obligatorio>
+          <input id="i-ciudad" class="input" formControlName="ciudad" list="ciudades-conocidas" autocomplete="address-level2" />
+        </app-campo>
+        <app-campo para="i-canton" etiqueta="Cantón" [control]="c.canton" obligatorio>
+          <input id="i-canton" class="input" formControlName="canton" />
+        </app-campo>
+        <app-campo para="i-zona" etiqueta="Zona / sector" [control]="c.zona" obligatorio>
+          <input id="i-zona" class="input" formControlName="zona" />
+        </app-campo>
+        <app-campo para="i-superficie" etiqueta="Superficie construida" [control]="c.superficie" obligatorio ayuda="Mayor que 0">
+          <div class="input-group">
+            <input id="i-superficie" class="input input--suffix num" type="number" min="0" step="0.01" formControlName="superficie" />
+            <span class="input-group__suffix">m²</span>
+          </div>
+        </app-campo>
+        <app-campo para="i-descripcion" etiqueta="Descripción" [control]="c.descripcion" ancho="completo" ayuda="Opcional · máximo 2000 caracteres">
+          <textarea id="i-descripcion" class="textarea" formControlName="descripcion" rows="3"></textarea>
+        </app-campo>
+      </div>
+      <datalist id="ciudades-conocidas">
+        @for (ciudad of datos.inmuebles.ciudades(); track ciudad) {
+          <option [value]="ciudad"></option>
+        }
+      </datalist>
+    </section>
+
+    <!-- 3 · Modalidad y precios (regla 2) -->
+    <section class="form-card" aria-labelledby="sec-precios">
+      <div class="form-card__head">
+        <div class="form-card__icon form-card__icon--sand"><app-icon name="banknote" /></div>
+        <div>
+          <h3 id="sec-precios">Modalidad y precios</h3>
+          <p>Cada modalidad habilita sólo los precios que le corresponden.</p>
+        </div>
+      </div>
+
+      <fieldset class="choice-group">
+        <legend>Modalidad <span class="field__req" aria-hidden="true">*</span></legend>
+        <div class="choice-group__items">
+          @for (m of modalidades; track m) {
+            <label class="choice">
+              <input type="radio" formControlName="modalidad" [value]="m" />
+              <app-icon name="check" />{{ etiquetaModalidad[m] }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      @if (avisoPrecio(); as aviso) {
+        <p class="callout callout--warning" role="status"><app-icon name="info" />{{ aviso }}</p>
+      }
+
+      <div class="form-grid" formGroupName="precio">
+        <app-campo para="i-precio-venta" etiqueta="Precio de venta" [control]="c.precio.controls.venta" [obligatorio]="modalidad() !== 'alquiler'" [ayuda]="ayudaVenta()">
+          <div class="input-group">
+            <span class="input-group__prefix">$</span>
+            <input id="i-precio-venta" class="input input--prefix input--suffix num" type="number" min="0" step="500" formControlName="venta" />
+            <span class="input-group__suffix">USD</span>
+          </div>
+        </app-campo>
+        <app-campo para="i-precio-alquiler" etiqueta="Canon de alquiler" [control]="c.precio.controls.alquilerMensual" [obligatorio]="modalidad() !== 'venta'" [ayuda]="ayudaAlquiler()">
+          <div class="input-group">
+            <span class="input-group__prefix">$</span>
+            <input id="i-precio-alquiler" class="input input--prefix input--suffix num" type="number" min="0" step="10" formControlName="alquilerMensual" />
+            <span class="input-group__suffix">/ mes</span>
+          </div>
+        </app-campo>
+      </div>
+    </section>
+
+    <!-- 4 · Características según el tipo (regla 3) -->
+    <section class="form-card form-card--tipo" aria-labelledby="sec-caracteristicas">
+      <div class="form-card__head">
+        <div class="form-card__icon form-card__icon--lavender"><app-icon [name]="iconoTipo[tipo()]" /></div>
+        <div>
+          <h3 id="sec-caracteristicas">Características · {{ etiquetaTipo[tipo()] }}</h3>
+          <p>Campos propios de {{ etiquetaTipo[tipo()].toLowerCase() }}; cambian al elegir otro tipo.</p>
+        </div>
+      </div>
+
+      <!-- @for con una sola clave: el bloque se recrea al cambiar de tipo -->
+      @for (t of [tipo()]; track t) {
+        <div class="form-grid caracteristicas" [formGroupName]="t">
+          @for (d of caracteristicas(); track d.clave) {
+            @switch (d.campo) {
+              @case ('switch') {
+                <div class="field field--switch">
+                  <label class="switch">
+                    <input type="checkbox" [id]="idCar(d.clave)" [formControlName]="d.clave" />
+                    <span>{{ d.etiqueta }}</span>
+                  </label>
+                </div>
+              }
+              @case ('chips') {
+                <fieldset class="choice-group field--completo">
+                  <legend>{{ d.etiqueta }}</legend>
+                  <div class="choice-group__items">
+                    @for (o of d.opciones; track o.valor) {
+                      <label class="choice">
+                        <input type="checkbox" [checked]="incluye(d.clave, o.valor)" (change)="alternar(d.clave, o.valor)" />
+                        <app-icon name="check" />{{ o.texto }}
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              }
+              @case ('select') {
+                <app-campo [para]="idCar(d.clave)" [etiqueta]="d.etiqueta" [control]="ctrl(d.clave)" [obligatorio]="!!d.obligatorio" [ayuda]="d.ayuda">
+                  <select [id]="idCar(d.clave)" class="select" [formControlName]="d.clave">
+                    <option [ngValue]="null" disabled>Selecciona…</option>
+                    @for (o of d.opciones; track o.valor) {
+                      <option [ngValue]="o.valor">{{ o.texto }}</option>
+                    }
+                  </select>
+                </app-campo>
+              }
+              @case ('texto') {
+                <app-campo [para]="idCar(d.clave)" [etiqueta]="d.etiqueta" [control]="ctrl(d.clave)" [obligatorio]="!!d.obligatorio" [ayuda]="d.ayuda">
+                  <input [id]="idCar(d.clave)" class="input" [formControlName]="d.clave" />
+                </app-campo>
+              }
+              @default {
+                <app-campo [para]="idCar(d.clave)" [etiqueta]="d.etiqueta" [control]="ctrl(d.clave)" [obligatorio]="!!d.obligatorio" [ayuda]="d.ayuda">
+                  <div class="input-group">
+                    <input
+                      [id]="idCar(d.clave)"
+                      class="input num"
+                      [class.input--suffix]="d.sufijo"
+                      type="number"
+                      min="0"
+                      [step]="d.campo === 'entero' ? 1 : 0.01"
+                      [attr.inputmode]="d.campo === 'entero' ? 'numeric' : 'decimal'"
+                      [formControlName]="d.clave"
+                    />
+                    @if (d.sufijo) {
+                      <span class="input-group__suffix">{{ d.sufijo }}</span>
+                    }
+                  </div>
+                </app-campo>
+              }
+            }
+          }
+        </div>
+      }
+    </section>
+
+    <!-- 5 · Propietario y oficinas -->
+    <section class="form-card" aria-labelledby="sec-relaciones">
+      <div class="form-card__head">
+        <div class="form-card__icon"><app-icon name="key" /></div>
+        <div>
+          <h3 id="sec-relaciones">Propietario y oficinas</h3>
+          <p>La oficina de llaves puede ser distinta de la responsable.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <app-campo para="i-propietario" etiqueta="Propietario" [control]="c.propietarioId" obligatorio>
+          <select id="i-propietario" class="select" formControlName="propietarioId">
+            <option value="" disabled>Selecciona un propietario…</option>
+            @for (p of propietarios(); track p.id) {
+              <option [value]="p.id">{{ p.texto }}</option>
+            }
+          </select>
+        </app-campo>
+        <app-campo para="i-oficina" etiqueta="Oficina responsable" [control]="c.oficinaResponsableId" obligatorio>
+          <select id="i-oficina" class="select" formControlName="oficinaResponsableId">
+            <option value="" disabled>Selecciona una oficina…</option>
+            @for (o of oficinas(); track o.id) {
+              <option [value]="o.id">{{ o.texto }}</option>
+            }
+          </select>
+        </app-campo>
+        <app-campo para="i-llaves" etiqueta="Custodia de llaves" [control]="c.oficinaLlavesId" ayuda="Si se deja igual, las llaves están en la oficina responsable">
+          <select id="i-llaves" class="select" formControlName="oficinaLlavesId">
+            <option value="">En la oficina responsable</option>
+            @for (o of oficinas(); track o.id) {
+              <option [value]="o.id">{{ o.texto }}</option>
+            }
+          </select>
+        </app-campo>
+      </div>
+    </section>
+
+    <!-- 6 · Imágenes -->
+    <section class="form-card" aria-labelledby="sec-imagenes">
+      <div class="form-card__head">
+        <div class="form-card__icon form-card__icon--sage"><app-icon name="image" /></div>
+        <div>
+          <h3 id="sec-imagenes">Imágenes</h3>
+          <p>URLs http(s). Si alguna falla, el catálogo muestra una imagen alternativa.</p>
+        </div>
+      </div>
+
+      <div class="principal">
+        <app-campo para="i-imagen" etiqueta="Imagen principal" [control]="c.imagenPrincipal" obligatorio ayuda="https://images.unsplash.com/…?w=1200&q=80">
+          <input id="i-imagen" class="input" type="url" formControlName="imagenPrincipal" inputmode="url" spellcheck="false" />
+        </app-campo>
+        <div class="principal__preview" [class.is-empty]="!vistaPrevia()">
+          @if (vistaPrevia(); as src) {
+            <img [src]="src" alt="Vista previa de la imagen principal" appImgFallback />
+          } @else {
+            <app-icon name="image" />
+            <span>Vista previa</span>
+          }
+        </div>
+      </div>
+
+      <div class="galeria" formArrayName="galeria">
+        <div class="galeria__head">
+          <h4>Galería <span class="muted num">({{ galeria.length }}/{{ maxGaleria }})</span></h4>
+          <button type="button" class="btn btn--sm" (click)="agregarImagen()" [disabled]="galeria.length >= maxGaleria"><app-icon name="plus" /> Añadir imagen</button>
+        </div>
+        @if (!galeria.length) {
+          <p class="muted galeria__vacia">Sin imágenes adicionales. Se recomiendan 2–4.</p>
+        }
+        @for (g of galeria.controls; track g; let n = $index, primero = $first, ultimo = $last) {
+          <div class="galeria__fila" [formGroupName]="n">
+            <div class="galeria__thumb">
+              @if (urlValida(g.controls.url); as src) {
+                <img [src]="src" alt="" appImgFallback />
+              } @else {
+                <app-icon name="image" />
+              }
+            </div>
+            <app-campo [para]="'i-galeria-' + n + '-url'" [etiqueta]="'URL ' + (n + 1)" [control]="g.controls.url" obligatorio>
+              <input [id]="'i-galeria-' + n + '-url'" class="input" type="url" formControlName="url" inputmode="url" spellcheck="false" />
+            </app-campo>
+            <app-campo [para]="'i-galeria-' + n + '-desc'" etiqueta="Descripción" [control]="g.controls.descripcion">
+              <input [id]="'i-galeria-' + n + '-desc'" class="input" formControlName="descripcion" />
+            </app-campo>
+            <div class="galeria__acciones">
+              <button type="button" class="icon-btn" (click)="moverImagen(n, -1)" [disabled]="primero" [attr.aria-label]="'Subir imagen ' + (n + 1)"><app-icon name="chevron-left" class="rot" /></button>
+              <button type="button" class="icon-btn" (click)="moverImagen(n, 1)" [disabled]="ultimo" [attr.aria-label]="'Bajar imagen ' + (n + 1)"><app-icon name="chevron-right" class="rot" /></button>
+              <button type="button" class="icon-btn icon-btn--danger" (click)="quitarImagen(n)" [attr.aria-label]="'Quitar imagen ' + (n + 1)"><app-icon name="trash" /></button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <app-form-acciones [enviando]="enviando()" [edicion]="esEdicion()" volver="/mantenimiento/inmuebles" [errores]="mostrarResumen() ? errores().length : 0" />
+  </form>
+}

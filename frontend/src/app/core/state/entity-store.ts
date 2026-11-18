@@ -6,6 +6,7 @@ import { SIN_TOAST } from '../interceptors/http-context';
 import { ApiError, type Entidad } from '../models';
 import { StorageService } from '../services/storage.service';
 import { ToastService } from '../services/toast.service';
+import { normalizar, terminos } from '../utils/texto';
 
 export type OrigenDatos = 'api' | 'cache' | 'ninguno';
 
@@ -93,10 +94,32 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
     return actualizado;
   }
 
-  async eliminar(id: string): Promise<void> {
+  /**
+   * Elimina en el backend y, si responde OK, quita el elemento de la lista.
+   * `silencioso`: el interceptor no muestra toast (el llamador presenta el error,
+   * p. ej. el 409 de integridad dentro del diálogo de reasignación).
+   */
+  async eliminar(id: string, opciones: { silencioso?: boolean } = {}): Promise<void> {
     this.exigirConexion();
-    await firstValueFrom(this.api.eliminar(id));
+    const context = opciones.silencioso ? new HttpContext().set(SIN_TOAST, true) : undefined;
+    await firstValueFrom(this.api.eliminar(id, context));
     this.quitar(id);
+  }
+
+  // ── Búsqueda textual (sobre una COPIA de la lista; la original no se muta) ──
+  /** Texto en el que se busca cada elemento (referencia, nombre, cédula…). */
+  protected abstract textoBusqueda(item: T): string;
+
+  /** Índice normalizado (sin tildes, minúsculas); se recalcula sólo si cambia la lista. */
+  private readonly indiceBusqueda = computed(() => this._items().map((i) => [i, normalizar(this.textoBusqueda(i))] as const));
+
+  /** Elementos que contienen TODAS las palabras de la consulta. Siempre devuelve un array nuevo. */
+  filtrarPorTexto(consulta: string): T[] {
+    const palabras = terminos(consulta);
+    if (!palabras.length) return [...this._items()];
+    return this.indiceBusqueda()
+      .filter(([, texto]) => palabras.every((p) => texto.includes(p)))
+      .map(([item]) => item);
   }
 
   // ── Mutaciones locales (siempre generan una lista nueva) ──

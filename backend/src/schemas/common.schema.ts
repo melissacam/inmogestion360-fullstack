@@ -8,8 +8,11 @@ export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Identificador invál
 
 export const idParamSchema = z.object({ id: objectId });
 
-export const textoRequerido = (campo: string, max = 160) =>
-  z.string(`${campo} es obligatorio`).trim().min(1, `${campo} es obligatorio`).max(max, `${campo}: máximo ${max} caracteres`);
+/** Texto obligatorio. El mensaje es neutro en género: "Campo obligatorio: la dirección". */
+export const textoRequerido = (campo: string, max = 160) => {
+  const obligatorio = `Campo obligatorio: ${campo.charAt(0).toLowerCase()}${campo.slice(1)}`;
+  return z.string(obligatorio).trim().min(1, obligatorio).max(max, `${campo}: máximo ${max} caracteres`);
+};
 
 export const cedula = z.string().trim().regex(PATRONES.cedula, 'La cédula debe tener exactamente 10 dígitos');
 
