@@ -1,0 +1,140 @@
+<div class="page">
+  <app-page-header eyebrow="Resumen" titulo="Dashboard" subtitulo="Cartera de inmuebles y agenda de visitas en tiempo real: cambia en cuanto registras, editas o eliminas algo.">
+    <button type="button" class="btn" (click)="actualizar()" [disabled]="datos.cargando()" title="Volver a pedir los datos al servidor">
+      @if (datos.cargando()) {
+        <span class="spinner" aria-hidden="true"></span> Actualizando…
+      } @else {
+        <app-icon name="refresh" /> Actualizar
+      }
+    </button>
+  </app-page-header>
+
+  <!-- KPI -->
+  <section class="kpis" aria-label="Indicadores principales">
+    @for (k of dash.kpis(); track k.id) {
+      <article class="kpi glass" [attr.data-kpi]="k.id">
+        <div class="kpi__icon"><app-icon [name]="iconoKpi[k.id]" /></div>
+        <h2 class="kpi__label">{{ k.etiqueta }}</h2>
+        @if (dash.listo()) {
+          <app-numero-animado class="kpi__value" [valor]="k.valor" [memoria]="'kpi:' + k.id" />
+        } @else {
+          <div class="skeleton kpi__skeleton" aria-label="Cargando"></div>
+        }
+        <p class="kpi__detail">{{ k.detalle }}</p>
+      </article>
+    }
+  </section>
+
+  <!-- Gráficos: 2 columnas en escritorio, 1 en móvil -->
+  <div class="graficos">
+    <app-tarjeta-grafico titulo="Inmuebles por ciudad" subtitulo="Total y disponibles" icono="map-pin" [estado]="ciudad().estado" [tabla]="ciudad().tabla" vacioMensaje="Registra inmuebles para ver su distribución por ciudad." data-grafico="ciudad">
+      <app-chart tipo="barras" [datos]="ciudad().datos" [ariaLabel]="ciudad().aria" [leyenda]="true" memoria="ciudad" />
+    </app-tarjeta-grafico>
+
+    <app-tarjeta-grafico titulo="Inmuebles por tipo" subtitulo="Proporción de la cartera" icono="layers" [estado]="tipo().estado" [tabla]="tipo().tabla" vacioMensaje="Aún no hay inmuebles registrados." data-grafico="tipo">
+      <app-chart tipo="dona" [datos]="tipo().datos" [ariaLabel]="tipo().aria" [centro]="tipo().centro" [leyenda]="true" memoria="tipo" />
+    </app-tarjeta-grafico>
+
+    <app-tarjeta-grafico titulo="Visitas por estado" subtitulo="Mismos colores que los chips de estado" icono="calendar" [estado]="visitas().estado" [tabla]="visitas().tabla" vacioMensaje="Programa una visita para empezar a ver la agenda." data-grafico="visitas">
+      <app-chart tipo="barras-horizontales" [datos]="visitas().datos" [ariaLabel]="visitas().aria" memoria="visitas" />
+    </app-tarjeta-grafico>
+
+    <!-- Próximas visitas (las 5 siguientes) -->
+    <section class="card proximas" aria-labelledby="proximas-t">
+      <header class="proximas__head">
+        <span class="proximas__icon"><app-icon name="calendar-clock" /></span>
+        <div>
+          <h2 id="proximas-t">Próximas visitas</h2>
+          <p>Las 5 siguientes de la agenda</p>
+        </div>
+      </header>
+      @if (!dash.listo()) {
+        @for (n of [1, 2, 3]; track n) {
+          <div class="skeleton" style="height: 52px"></div>
+        }
+      } @else if (!dash.proximasVisitas().length) {
+        <p class="proximas__vacio"><app-icon name="calendar" /> No hay visitas próximas.</p>
+      } @else {
+        <ol class="proximas__lista">
+          @for (f of dash.proximasVisitas(); track f.v._id) {
+            <li>
+              <span class="proximas__fecha">
+                <strong class="num">{{ fechaLocal(f.v.fecha) | date: 'd' }}</strong>
+                <small>{{ fechaLocal(f.v.fecha) | date: 'MMM' }}</small>
+              </span>
+              <div class="proximas__txt">
+                <strong><span class="num">{{ f.v.hora }}</span> · {{ f.cliente?.nombre ?? 'Cliente eliminado' }}</strong>
+                <small>
+                  @if (f.inmueble.eliminado) {
+                    {{ f.inmueble.referencia }}
+                  } @else {
+                    <a class="link" [routerLink]="['/catalogo', f.inmueble.id]">{{ f.inmueble.referencia }}</a>
+                  }
+                  · {{ f.inmueble.ubicacion }}
+                </small>
+              </div>
+              <span class="badge" [class]="'badge--' + tonoEstadoVisita[f.v.estado]">{{ etiquetaEstadoVisita[f.v.estado] }}</span>
+            </li>
+          }
+        </ol>
+      }
+      <a class="btn btn--sm proximas__mas" routerLink="/visitas">Ver agenda completa <app-icon name="arrow-right" /></a>
+    </section>
+
+    <app-tarjeta-grafico titulo="Indicadores por oficina" subtitulo="Inmuebles de los que es responsable, llaves que custodia y visitas a sus inmuebles" icono="building" [estado]="oficinas().estado" [tabla]="oficinas().tabla" [ancha]="true" vacioMensaje="Registra oficinas para ver sus indicadores." data-grafico="oficinas">
+      <app-chart tipo="barras" [datos]="oficinas().datos" [ariaLabel]="oficinas().aria" [leyenda]="true" memoria="oficinas" />
+    </app-tarjeta-grafico>
+
+    <!-- Validación con la agregación $facet del backend -->
+    <section class="card validacion" aria-labelledby="validacion-t">
+      <header class="validacion__head">
+        <div>
+          <h2 id="validacion-t">Validación con el servidor</h2>
+          <p>Compara lo que calcula el navegador con <code>GET /api/estadisticas</code> (agregación <code>$facet</code> en MongoDB).</p>
+        </div>
+        <button type="button" class="btn btn--sm" (click)="comparar()" [disabled]="comparando()">
+          @if (comparando()) {
+            <span class="spinner" aria-hidden="true"></span> Comparando…
+          } @else {
+            <app-icon name="check-circle" /> Comparar ahora
+          }
+        </button>
+      </header>
+      <div aria-live="polite">
+        @if (errorComparacion(); as e) {
+          <p class="callout callout--danger"><app-icon name="alert-circle" />{{ e }}</p>
+        } @else if (comparacion(); as c) {
+          @if (!diferencias().length) {
+            <p class="callout callout--success validacion__ok"><app-icon name="check-circle" /> Los {{ c.filas.length }} indicadores coinciden con el servidor ({{ c.en | date: 'HH:mm:ss' }}).</p>
+          } @else {
+            <p class="callout callout--danger"><app-icon name="alert-triangle" /> {{ diferencias().length }} de {{ c.filas.length }} indicadores no coinciden ({{ c.en | date: 'HH:mm:ss' }}).</p>
+          }
+          <details class="validacion__detalle">
+            <summary>Ver los {{ c.filas.length }} indicadores comparados</summary>
+            <table class="validacion__tabla">
+              <caption class="sr-only">Comparación de indicadores</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Indicador</th>
+                  <th scope="col" class="num">Dashboard</th>
+                  <th scope="col" class="num">Servidor</th>
+                  <th scope="col"><span class="sr-only">Resultado</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of c.filas; track f.indicador) {
+                  <tr [class.is-diferente]="f.dashboard !== f.servidor">
+                    <th scope="row">{{ f.indicador }}</th>
+                    <td class="num">{{ f.dashboard }}</td>
+                    <td class="num">{{ f.servidor }}</td>
+                    <td>{{ f.dashboard === f.servidor ? '✓' : '✗' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        }
+      </div>
+    </section>
+  </div>
+</div>

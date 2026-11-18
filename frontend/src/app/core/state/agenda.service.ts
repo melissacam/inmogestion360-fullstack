@@ -30,6 +30,8 @@ export interface VisitaVista {
   readonly activa: boolean;
   /** Fecha/hora posterior a ahora. */
   readonly futura: boolean;
+  /** Activa con fecha/hora ≥ ahora: cuenta como «próxima» (misma definición que GET /api/estadisticas). */
+  readonly proxima: boolean;
   /** Activa cuyo día ya llegó: hay que cerrarla (realizada o cancelada). */
   readonly porCerrar: boolean;
   readonly puedeReprogramar: boolean;
@@ -99,7 +101,7 @@ export function resumirVisitas(lista: readonly VisitaVista[]): ResumenVisitas {
   return {
     total: lista.length,
     porEstado: contarEstados(lista),
-    proximas: lista.filter((f) => f.activa && f.futura).length,
+    proximas: lista.filter((f) => f.proxima).length,
     porCerrar: lista.filter((f) => f.porCerrar).length,
     calificacionPromedio: calificadas.length ? Math.round((calificadas.reduce((a, b) => a + b, 0) / calificadas.length) * 10) / 10 : null,
   };
@@ -145,7 +147,8 @@ export class AgendaService {
             },
         activa,
         futura,
-        porCerrar: activa && !futura,
+        proxima: activa && !esFutura(ahora, v),
+        porCerrar: activa && esFutura(ahora, v),
         puedeReprogramar: activa,
         puedeCancelar: activa,
         puedeRealizar: activa && llego,

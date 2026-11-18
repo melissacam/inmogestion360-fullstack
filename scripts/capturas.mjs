@@ -53,6 +53,24 @@ const ESCENAS = [
   // Dashboard y navegación
   { nombre: 'dashboard', ruta: '/dashboard', anchos: TODOS },
   { nombre: 'dashboard-oscuro', ruta: '/dashboard', anchos: ['escritorio', 'movil'], tema: 'dark' },
+  {
+    nombre: 'dashboard-tablas',
+    ruta: '/dashboard',
+    anchos: ['escritorio'],
+    preparar: async (p) => {
+      for (const b of await p.locator('.tg__tabla-btn').all()) await b.click();
+    },
+  },
+  {
+    nombre: 'dashboard-validacion',
+    ruta: '/dashboard',
+    anchos: ['escritorio'],
+    preparar: async (p) => {
+      await p.getByRole('button', { name: 'Comparar ahora' }).click();
+      await p.waitForSelector('.validacion__ok');
+      await p.locator('.validacion__detalle summary').click();
+    },
+  },
 
   // Catálogo (Fase 4)
   { nombre: 'catalogo-tarjetas', ruta: '/catalogo', anchos: TODOS, preparar: (p) => vista(p, 'Tarjetas') },

@@ -52,7 +52,7 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 | Disponibles | `estado = disponible` |
 | Disponibles en venta | `estado = disponible` y `modalidad ∈ {venta, ambas}` |
 | Disponibles en alquiler | `estado = disponible` y `modalidad ∈ {alquiler, ambas}` |
-| Visitas próximas | Visitas activas con fecha/hora ≥ ahora (hora de Ecuador) |
+| Visitas próximas | Visitas activas con fecha/hora ≥ ahora (hora de Ecuador; misma comparación inclusiva en frontend y backend) |
 | Visitas registradas | Todas las visitas (cualquier estado); el detalle desglosa realizadas y canceladas |
 | Por cerrar *(detalle)* | Visitas activas cuya fecha/hora ya pasó: falta marcarlas como realizadas o cancelarlas |
 
@@ -197,5 +197,40 @@ No hizo falta modificar la semilla para los casos 1–3.
 ### 7.6 Responsive
 Escritorio (≥ 1024 px): panel lateral sticky. Tablet: panel encima de los resultados. Móvil (< 768 px): botón «Filtros (n)» que abre el panel como **hoja inferior** (`<dialog>` modal anclado abajo, con «Ver N resultados»); los casos pasan a un carrusel horizontal. Al probarlo se corrigió la barra de acciones sticky de los modales en móvil (con `bottom` negativo quedaba fuera del área visible y no recibía clics; afectaba también a los diálogos de visitas).
 
-## 8. Pendiente de documentar (fases siguientes)
+## 8. Dashboard (Fase 7)
+
+### 8.1 Componentes y servicios
+| Pieza | Ubicación | Responsabilidad |
+|---|---|---|
+| `Dashboard` | `/dashboard` | Vista pura: 6 KPI, 4 gráficos, «Próximas visitas», botón «Actualizar» y validación con el servidor |
+| `DashboardService` | `core/state` | KPI y series como `computed()` sobre los stores (inmuebles, oficinas, visitas vía `AgendaService`) + `compararConServidor()` |
+| `app-chart` (`ChartComponent`) | `shared/ui/chart` | Envoltorio propio de Chart.js 4 (registro selectivo: barras y dona). Crea el gráfico una vez y luego sólo `chart.update()` |
+| `MemoriaGraficos` | `shared/ui/chart` | Último estado mostrado de cada gráfico: al volver al dashboard, el gráfico parte de ahí y anima al valor actual |
+| `TarjetaGrafico` | `features/dashboard` | Título, estados «cargando» (skeleton) y «vacío», y botón «Ver como tabla» (`aria-expanded`/`aria-controls`) |
+| `NumeroAnimado` | `shared/ui/numero-animado` | Cuenta del valor anterior al nuevo (~0,7 s) con un indicador «+1/−1»; recuerda el último valor visto (`MemoriaNumeros`) |
+| `ColoresService` | `core/services` | Lee los tokens CSS de la paleta para el lienzo y los vuelve a leer al cambiar de tema (`data-theme` o `prefers-color-scheme`) |
+
+### 8.2 KPI
+Total inmuebles, Disponibles, Disponibles en venta, Disponibles en alquiler, Visitas registradas y Visitas próximas (definiciones de §2.6), cada uno con icono y un subtexto breve («de 18 inmuebles», «de 11 en venta (incl. ambas)», «5 realizadas · 2 canceladas», «de 8 activas · 1 por cerrar»…).
+
+### 8.3 Gráficos
+| Gráfico | Tipo | Colores (paleta) |
+|---|---|---|
+| Inmuebles por ciudad | Barras agrupadas: total y disponibles | Azul niebla / salvia |
+| Inmuebles por tipo | Dona con el total en el centro (plugin propio `textoCentro`) | Azul niebla, salvia, arena, lavanda, info |
+| Visitas por estado | Barras horizontales | Los mismos tokens que los chips de estado: programada `--c-info`, reprogramada `--c-warning`, realizada `--c-success`, cancelada `--c-danger` |
+| Indicadores por oficina | Barras agrupadas: inmuebles responsables, llaves custodiadas, visitas (y en la tabla: disponibles y visitas activas) | Azul niebla, arena, lavanda |
+
+- **Actualización en sitio:** cada `app-chart` recibe un `computed()`; un `effect()` modifica el dataset existente (`data.splice`, etiquetas, colores) y llama a `chart.update()`. El chart no se destruye ni se recrea; las pruebas lo verifican con `data-chart-id` (constante) y `data-actualizaciones` (aumenta).
+- **Modo oscuro:** Chart.js no entiende `var(--…)`; `ColoresService` resuelve los tokens y, al cambiar el tema, los gráficos se re-colorean con `update()`.
+- **Accesibilidad:** cada `<canvas>` es `role="img"` con un `aria-label` que describe todos los datos («Gráfico de dona de inmuebles por tipo, 18 en total: Casa 5, …»); «Ver como tabla» muestra los mismos datos en una tabla con `caption`, `th scope` y fila de totales. Con `prefers-reduced-motion` no hay animaciones.
+- **Responsive:** 2 columnas en escritorio, 1 en móvil (`minmax(0, 1fr)`: con `1fr` la pista no encogía por debajo del ancho del canvas y la página desbordaba).
+
+### 8.4 Coherencia con el backend
+`DashboardService.compararConServidor()` (botón «Comparar ahora») contrasta 31 indicadores con `GET /api/estadisticas`: KPI, ciudades, tipos, estados de visita e inmuebles/llaves/visitas por oficina. Para que coincidan se alinearon dos definiciones: «llaves custodiadas» = `oficinaLlavesId` o, si no hay, la responsable; las visitas por oficina excluyen las de inmuebles eliminados (regla 7), igual que el `$lookup` del backend; y «visita próxima» pasó a ser inclusiva (≥ ahora) también en el frontend.
+
+### 8.5 Verificación E2E (Edge headless, sin capturas)
+Crear INM-PSJ-099 (casa en Pasaje) → editar su ciudad a Cuenca y su estado a «reservado» (el tipo es inmutable por la decisión de la Fase 1) → programar una visita → cancelarla → eliminar el inmueble. En cada paso, sin recargar, se comprueba el cambio en los KPI y en las tablas de los gráficos, y que el dashboard coincide con `/api/estadisticas` (35 valores). Además: cambio externo + «Actualizar» → mismo chart con más `update()`; cambio a modo oscuro → re-coloreado sin recrear; skeleton al cargar; 2/1 columnas; sin errores de consola. Al terminar se restaura la semilla.
+
+## 9. Pendiente de documentar (fases siguientes)
 Componentes, listas tipadas y stores, servicios del frontend, persistencia local (localStorage), endpoints completos, decisiones de UI (glass, paleta, tipografía) y justificación de clases y colecciones.
