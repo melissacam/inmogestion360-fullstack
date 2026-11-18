@@ -1,0 +1,21 @@
+# Dependencias
+node_modules/
+
+# Builds
+dist/
+.angular/
+out-tsc/
+coverage/
+
+# Entorno
+.env
+.env.local
+!.env.example
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
