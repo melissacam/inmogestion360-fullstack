@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   ETIQUETA_MODALIDAD,
   ETIQUETA_TIPO,
@@ -23,13 +24,19 @@ import { telefonoLimpio } from '../mantenimiento-utils';
 @Component({
   selector: 'app-cliente-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Campo, ResumenErrores, FormCabecera, FormAcciones, FormNoEncontrado, Icon],
+  imports: [ReactiveFormsModule, RouterLink, Campo, ResumenErrores, FormCabecera, FormAcciones, FormNoEncontrado, Icon],
   template: `
     @if (noEncontrado()) {
       <app-form-no-encontrado entidad="cliente" volver="/mantenimiento/clientes" icono="users" />
     } @else {
       <form class="form-page" [formGroup]="form" (ngSubmit)="guardar()" novalidate [attr.aria-busy]="enviando() || cargandoRegistro()">
-        <app-form-cabecera [titulo]="titulo()" [edicion]="esEdicion()" volver="/mantenimiento/clientes" />
+        <app-form-cabecera [titulo]="titulo()" [edicion]="esEdicion()" volver="/mantenimiento/clientes">
+          @if (esEdicion() && id(); as clienteId) {
+            <a class="btn btn--sm cf-historial" routerLink="/visitas/historial/cliente" [queryParams]="{ id: clienteId }">
+              <app-icon name="history" /> Historial de visitas <span class="badge badge--plain badge--info num">{{ numVisitas() }}</span>
+            </a>
+          }
+        </app-form-cabecera>
         <app-resumen-errores [errores]="errores()" [generales]="generales()" [visible]="mostrarResumen()" [intento]="intento()" />
 
         <section class="form-card" aria-labelledby="sec-cliente">
@@ -152,6 +159,9 @@ export class ClienteForm extends FormularioBase<Cliente, ClienteDatos> {
   });
 
   protected readonly pref = this.form.controls.preferencias.controls;
+
+  /** Acceso directo al historial de visitas del cliente (ficha en mantenimiento). */
+  protected readonly numVisitas = computed(() => this.datos.visitas.conteoPorCliente().get(this.id() ?? '') ?? 0);
 
   /** Ciudades con inmuebles u oficinas + las que ya tenga guardadas el cliente. */
   protected readonly ciudades = computed(() => {

@@ -190,11 +190,22 @@
 }
 .det-sec__head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s-3);
+  gap: var(--s-1) var(--s-3);
+  margin-bottom: var(--s-2);
   h2 {
-    margin-bottom: var(--s-2);
+    margin-right: auto;
+  }
+}
+.det-historial {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  app-icon {
+    width: 15px;
+    height: 15px;
   }
 }
 .det-sub {

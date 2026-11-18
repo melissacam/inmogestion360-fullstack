@@ -1,6 +1,8 @@
+import { HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ClientesApi, InmueblesApi, OficinasApi, PropietariosApi, VisitasApi } from '../api/recursos.api';
+import { ClientesApi, InmueblesApi, OficinasApi, PropietariosApi, VisitasApi, type ConsultaFranjas } from '../api/recursos.api';
+import { SIN_TOAST } from '../interceptors/http-context';
 import {
   ESTADOS_VISITA_ACTIVOS,
   ETIQUETA_TIPO,
@@ -19,6 +21,11 @@ import { EntityStore } from './entity-store';
 
 const porTexto = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 const nombreCompleto = (p: { nombres: string; apellidos: string }) => `${p.apellidos} ${p.nombres}`;
+
+export interface OpcionesAgenda {
+  silencioso?: boolean;
+}
+const contexto = (o: OpcionesAgenda) => (o.silencioso ? new HttpContext().set(SIN_TOAST, true) : undefined);
 
 /** Cuenta elementos por clave (p. ej. inmuebles por propietario). */
 function contarPor<T>(items: readonly T[], clave: (item: T) => (string | null | undefined)[]): ReadonlyMap<string, number> {
@@ -63,29 +70,46 @@ export class VisitasStore extends EntityStore<Visita, CrearVisitaDatos> {
     };
   }
 
-  async reprogramar(id: string, datos: { fecha: string; hora: string; motivo?: string }): Promise<Visita> {
+  // Las operaciones de agenda aceptan `silencioso`: el formulario/diálogo muestra el
+  // error (p. ej. el 409 de conflicto de horario) en su propio panel en lugar de un toast.
+  // Tras cada una se sustituye la visita en la lista → dashboard, lista e historiales se recalculan al instante.
+
+  async programar(datos: CrearVisitaDatos, opciones: OpcionesAgenda = {}): Promise<Visita> {
     this.exigirConexion();
-    const v = await firstValueFrom(this.api.reprogramar(id, datos));
+    const v = await firstValueFrom(this.api.programar(datos, contexto(opciones)));
     this.insertarOReemplazar(v);
     return v;
   }
 
-  async cancelar(id: string, motivo = ''): Promise<Visita> {
+  async reprogramar(id: string, datos: { fecha: string; hora: string; motivo?: string }, opciones: OpcionesAgenda = {}): Promise<Visita> {
     this.exigirConexion();
-    const v = await firstValueFrom(this.api.cancelar(id, motivo));
+    const v = await firstValueFrom(this.api.reprogramar(id, datos, contexto(opciones)));
     this.insertarOReemplazar(v);
     return v;
   }
 
-  async marcarRealizada(id: string, comentario?: string, calificacion?: number | null): Promise<Visita> {
+  async cancelar(id: string, motivo = '', opciones: OpcionesAgenda = {}): Promise<Visita> {
     this.exigirConexion();
-    const v = await firstValueFrom(this.api.cambiarEstado(id, { estado: 'realizada', comentario, calificacion }));
+    const v = await firstValueFrom(this.api.cancelar(id, motivo, contexto(opciones)));
     this.insertarOReemplazar(v);
     return v;
   }
 
-  disponibilidad(q: { inmuebleId: string; fecha: string; hora: string; clienteId?: string; excluirVisitaId?: string }) {
-    return firstValueFrom(this.api.disponibilidad(q));
+  async marcarRealizada(id: string, comentario: string, calificacion: number | null, opciones: OpcionesAgenda = {}): Promise<Visita> {
+    this.exigirConexion();
+    const v = await firstValueFrom(this.api.cambiarEstado(id, { estado: 'realizada', comentario, calificacion }, contexto(opciones)));
+    this.insertarOReemplazar(v);
+    return v;
+  }
+
+  /** Verifica UNA franja (consulta previa al guardar). Observable: se cancela si el usuario cambia de franja. */
+  disponibilidad(q: ConsultaFranjas & { hora: string }) {
+    return this.api.disponibilidad(q);
+  }
+
+  /** Estado de las franjas de un día (observable: el formulario cancela consultas obsoletas con switchMap). */
+  franjasDelDia(q: ConsultaFranjas) {
+    return this.api.franjas(q);
   }
 }
 

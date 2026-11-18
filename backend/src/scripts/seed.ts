@@ -58,7 +58,8 @@ async function main(): Promise<void> {
   const docsVisitas = datos.visitas.map((v, i) => {
     const fecha = sumarDias(hoy, v.dia);
     const activa = v.estado === 'programada' || v.estado === 'reprogramada';
-    if (activa) {
+    // Las activas futuras deben respetar la regla 4; las de días pasados son "pendientes de cierre".
+    if (activa && v.dia >= 0) {
       const err = validarFranja(fecha, v.hora);
       if (err) throw new Error(`Visita semilla #${i + 1} inválida (${fecha} ${v.hora}): ${err}`);
     }

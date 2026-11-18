@@ -25,8 +25,7 @@ export const routes: Routes = [
   },
   {
     path: 'visitas',
-    title: 'Visitas',
-    loadComponent: () => import('./features/provisionales').then((m) => m.VisitasPage),
+    loadChildren: () => import('./features/visitas/visitas.routes').then((m) => m.VISITAS_ROUTES),
   },
   {
     path: 'consultas',

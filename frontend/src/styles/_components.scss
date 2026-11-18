@@ -291,3 +291,46 @@
   text-transform: uppercase;
   color: var(--c-text-3);
 }
+
+// ── Control segmentado (pestañas de sección: Mantenimiento, Visitas) ──
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  margin-bottom: var(--s-6);
+  border-radius: var(--r-pill);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  color: var(--c-text-2);
+  font-size: var(--fs-sm);
+  font-weight: 560;
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.segmented__item app-icon {
+  width: 16px;
+  height: 16px;
+}
+.segmented__item.is-active {
+  background: var(--c-indicator);
+  color: var(--c-text);
+  box-shadow: var(--shadow-sm), 0 4px 12px rgba(30, 40, 60, 0.08);
+}
+.segmented__count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+  font-size: var(--fs-xs);
+  text-align: center;
+}

@@ -84,6 +84,7 @@ import { iniciales } from '../mantenimiento-utils';
                 </td>
                 <td data-label="Visitas" class="num"><span class="badge badge--plain" [class.badge--info]="f.visitas > 0">{{ f.visitas }}</span></td>
                 <td class="cell-actions">
+                  <a class="icon-btn" routerLink="/visitas/historial/cliente" [queryParams]="{ id: f.c._id }" [attr.aria-label]="'Historial de visitas de ' + f.c.nombres + ' ' + f.c.apellidos" title="Historial de visitas"><app-icon name="history" /></a>
                   <a class="icon-btn" [routerLink]="[f.c._id, 'editar']" [attr.aria-label]="'Editar a ' + f.c.nombres + ' ' + f.c.apellidos" title="Editar" [class.is-disabled]="datos.soloLectura()"><app-icon name="pencil" /></a>
                   <button type="button" class="icon-btn icon-btn--danger" (click)="eliminar(f.c)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Eliminar a ' + f.c.nombres + ' ' + f.c.apellidos" title="Eliminar"><app-icon name="trash" /></button>
                 </td>

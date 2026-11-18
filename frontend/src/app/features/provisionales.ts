@@ -2,25 +2,9 @@
  * Páginas provisionales de la Fase 2: fijan rutas, títulos y lazy loading.
  * Cada una se sustituye por su implementación real en la fase indicada.
  */
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { DatosService } from '../core/state/datos.service';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { EnConstruccion } from '../shared/ui/en-construccion/en-construccion';
 import { PageHeader } from '../shared/ui/page-header/page-header';
-
-@Component({
-  selector: 'app-visitas',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, EnConstruccion],
-  template: `
-    <div class="page">
-      <app-page-header eyebrow="Agenda" titulo="Visitas" [subtitulo]="datos.visitas.activas().length + ' visitas activas'" />
-      <app-en-construccion [fase]="5" titulo="Gestión de visitas" [items]="['Programar, reprogramar y cancelar', 'Verificación de disponibilidad', 'Historial por inmueble y por cliente']" />
-    </div>
-  `,
-})
-export class VisitasPage {
-  protected readonly datos = inject(DatosService);
-}
 
 @Component({
   selector: 'app-consultas',

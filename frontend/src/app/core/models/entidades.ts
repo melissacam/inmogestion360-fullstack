@@ -168,7 +168,35 @@ export interface CrearVisitaDatos {
   comentario?: string;
 }
 
+export interface MotivoAgenda {
+  code: string;
+  campo: string;
+  mensaje: string;
+  conflicto?: { visitaId: string; fecha?: string; hora?: string; estado: EstadoVisita };
+}
+
+/** GET /visitas/disponibilidad con `hora`: ¿se puede usar esa franja? */
 export interface Disponibilidad {
   disponible: boolean;
-  motivos: { code: string; campo: string; mensaje: string }[];
+  motivos: MotivoAgenda[];
+}
+
+/** Estado de una franja de 30 min en el selector del formulario. */
+export type EstadoFranja = 'libre' | 'ocupada' | 'cliente' | 'actual' | 'pasada' | 'fuera';
+
+export interface FranjaDia {
+  hora: string;
+  disponible: boolean;
+  estado: EstadoFranja;
+  mensaje: string;
+  conflicto?: { visitaId: string; estado: EstadoVisita };
+}
+
+/** GET /visitas/disponibilidad sin `hora`: las 20 franjas del día. */
+export interface DisponibilidadDia {
+  fecha: string;
+  /** Problemas que afectan al día entero (fecha pasada, inmueble vendido…). */
+  motivos: MotivoAgenda[];
+  libres: number;
+  franjas: FranjaDia[];
 }

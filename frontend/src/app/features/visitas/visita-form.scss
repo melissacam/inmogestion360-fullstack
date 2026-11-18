@@ -1,0 +1,304 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Dos columnas en escritorio (datos | franjas); una sola columna en móvil.
+.vf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--s-6);
+  align-items: start;
+  @include mobile {
+    grid-template-columns: 1fr;
+    gap: var(--s-5);
+  }
+}
+.vf-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+// ── Inmueble elegido ──
+.vf-inm {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  padding: var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  img {
+    width: 76px;
+    height: 56px;
+    flex: none;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--c-surface-sunken);
+  }
+}
+.vf-inm__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  strong {
+    font-size: var(--fs-sm);
+  }
+  small {
+    font-size: var(--fs-xs);
+    color: var(--c-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.vf-inm__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: 2px;
+}
+.vf-inm__llaves {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: var(--c-text-2);
+  app-icon {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+// ── Franjas ──
+.vf-franjas {
+  min-width: 0;
+  margin: 0;
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  legend {
+    float: left; // la leyenda dentro del recuadro, como un título
+    width: 100%;
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+  &.is-invalid {
+    border-color: var(--c-danger);
+  }
+  @include mobile {
+    padding: var(--s-3);
+  }
+}
+.vf-franjas__estado {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 32px;
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-sm);
+  > span {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  app-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+.vf-franjas__refrescar {
+  width: 32px;
+  height: 32px;
+  app-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+.vf-franjas__motivos {
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 var(--s-3);
+  padding-left: var(--s-6);
+  list-style: disc;
+}
+.vf-verif {
+  margin-top: var(--s-3);
+  p {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: var(--fs-xs);
+    line-height: 1.45;
+  }
+  app-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+  }
+  .field__error {
+    font-weight: 550;
+    color: var(--c-danger-text);
+  }
+  .field__ok {
+    font-weight: 550;
+    color: var(--c-success-text);
+  }
+  .field__status {
+    align-items: center;
+    color: var(--c-info-text);
+  }
+  .field__hint {
+    color: var(--c-text-3);
+  }
+}
+
+// ── Visita que se reprograma ──
+.vf-actual {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--c-lavender) 14%, var(--c-surface));
+  border: 1px solid var(--c-border);
+  > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+  strong {
+    font-size: var(--fs-sm);
+  }
+  small {
+    font-size: var(--fs-xs);
+    color: var(--c-text-2);
+  }
+  .badge {
+    margin-top: 4px;
+  }
+  @include mobile {
+    grid-template-columns: 1fr;
+    gap: var(--s-3);
+  }
+}
+
+// ── Panel de error del servidor (409 / 400) ──
+.vf-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--c-danger-bg);
+  border: 1px solid color-mix(in srgb, var(--c-danger) 55%, transparent);
+  color: var(--c-danger-text);
+  animation: sacudir 420ms var(--ease);
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 4px var(--c-danger-bg);
+  }
+  h3 {
+    font-size: var(--fs-md);
+    color: var(--c-danger-text);
+  }
+}
+.vf-error__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.vf-error__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-danger);
+  app-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+.vf-error__code {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.vf-error__msg {
+  font-size: var(--fs-sm);
+  font-weight: 560;
+  color: var(--c-text);
+}
+.vf-error__motivos {
+  margin: 0;
+  padding-left: var(--s-5);
+  font-size: var(--fs-sm);
+}
+.vf-error__cf {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  app-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+  }
+  strong {
+    color: var(--c-text);
+  }
+}
+.vf-error__alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+  .chip {
+    cursor: pointer;
+    background: var(--c-success-bg);
+    border-color: transparent;
+    color: var(--c-success-text);
+    font-variant-numeric: tabular-nums;
+    app-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+
+@keyframes sacudir {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-error {
+    animation: none;
+  }
+}

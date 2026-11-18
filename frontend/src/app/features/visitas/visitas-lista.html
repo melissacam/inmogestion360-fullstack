@@ -1,0 +1,176 @@
+<!-- Panel de filtros (glass) -->
+<section class="vl-filtros glass" aria-label="Filtros de visitas">
+  <div class="vl-filtros__fila">
+    <app-search-box [valor]="criterios().q" (valorChange)="fijar('q', $event)" inputId="buscar-visitas" etiqueta="Buscar visitas" placeholder="Cliente, cédula, referencia, dirección…" />
+    <div class="vl-fechas" role="group" aria-label="Rango de fechas">
+      <label class="vl-fecha-campo">
+        <span>Desde</span>
+        <input id="vl-desde" class="input num" type="date" [value]="criterios().desde" (change)="fijar('desde', $any($event.target).value)" [attr.aria-invalid]="rangoInvalido() || null" />
+      </label>
+      <label class="vl-fecha-campo">
+        <span>Hasta</span>
+        <input id="vl-hasta" class="input num" type="date" [value]="criterios().hasta" [min]="criterios().desde" (change)="fijar('hasta', $any($event.target).value)" [attr.aria-invalid]="rangoInvalido() || null" />
+      </label>
+    </div>
+  </div>
+
+  <div class="vl-filtros__fila">
+    <div class="vl-chips" role="group" aria-label="Filtrar por estado">
+      @for (e of estados; track e) {
+        <button type="button" class="chip vl-chip" [class]="'vl-chip--' + tono[e]" [attr.aria-pressed]="criterios().estados.includes(e)" (click)="alternarEstado(e)">
+          <span class="vl-chip__punto" aria-hidden="true"></span>{{ etiqueta[e] }}
+          <span class="vl-chip__n num">{{ conteo()[e] }}</span>
+        </button>
+      }
+    </div>
+    <div class="vl-chips" role="group" aria-label="Atajos de fecha">
+      @for (r of rangos; track r.id) {
+        <button type="button" class="chip" [attr.aria-pressed]="rangoActivo() === r.id" (click)="aplicarRango(r.id)">{{ r.texto }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="vl-filtros__pie">
+    <span class="num" aria-live="polite"><strong>{{ filas().length }}</strong> de {{ total() }} visitas</span>
+    @if (rangoInvalido()) {
+      <span class="field__error"><app-icon name="alert-circle" /> «Desde» es posterior a «Hasta»</span>
+    }
+    <span class="vl-filtros__spacer"></span>
+    <button type="button" class="btn btn--ghost btn--sm" (click)="fijar('orden', criterios().orden === 'asc' ? 'desc' : 'asc')" [attr.aria-label]="'Orden: ' + (criterios().orden === 'asc' ? 'más antiguas primero' : 'más recientes primero') + '. Cambiar'">
+      <app-icon name="arrow-right-left" /> {{ criterios().orden === 'asc' ? 'Más antiguas primero' : 'Más recientes primero' }}
+    </button>
+    @if (hayFiltros()) {
+      <button type="button" class="btn btn--sm" (click)="limpiar()"><app-icon name="x" /> Limpiar filtros</button>
+    }
+  </div>
+</section>
+
+@if (!datos.visitas.cargado()) {
+  <div class="table-card" aria-busy="true" aria-label="Cargando visitas">
+    @for (n of [1, 2, 3, 4]; track n) {
+      <div class="skeleton" style="height: 56px; margin: 12px"></div>
+    }
+  </div>
+} @else if (!filas().length) {
+  <div class="table-card">
+    @if (total()) {
+      <app-empty-state icono="filter" titulo="Ninguna visita coincide" mensaje="Prueba con otro estado, amplía el rango de fechas o cambia la búsqueda.">
+        <button type="button" class="btn" (click)="limpiar()">Limpiar filtros</button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state icono="calendar" titulo="Aún no hay visitas" mensaje="Programa la primera visita eligiendo un cliente, un inmueble y una franja libre.">
+        <button type="button" class="btn btn--primary" (click)="ui.programar()" [disabled]="datos.soloLectura()"><app-icon name="calendar-plus" /> Programar visita</button>
+      </app-empty-state>
+    }
+  </div>
+} @else {
+  <div class="table-card">
+    <table class="data-table vl-tabla">
+      <caption class="sr-only">Visitas ({{ filas().length }})</caption>
+      <thead>
+        <tr>
+          <th scope="col">Fecha y hora</th>
+          <th scope="col">Inmueble</th>
+          <th scope="col">Cliente</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Observaciones</th>
+          <th scope="col"><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of filas(); track f.v._id) {
+          <tr [class.is-por-cerrar]="f.porCerrar" [class.is-cerrada]="!f.activa">
+            <td class="cell-full">
+              <div class="vl-cuando">
+                <span class="vl-cuando__dia" [class]="'vl-cuando__dia--' + tono[f.v.estado]">
+                  <strong class="num">{{ fechaLocal(f.v.fecha) | date: 'd' }}</strong>
+                  <small>{{ fechaLocal(f.v.fecha) | date: 'MMM' }}</small>
+                </span>
+                <span class="vl-cuando__txt">
+                  <strong class="num">{{ f.v.hora }}</strong>
+                  <small>{{ fechaLocal(f.v.fecha) | date: 'EEEE, y' }}</small>
+                </span>
+              </div>
+            </td>
+            <td data-label="Inmueble">
+              <div class="vl-celda">
+                @if (f.inmueble.eliminado) {
+                  <strong>{{ f.inmueble.referencia }} <span class="badge badge--plain">Eliminado</span></strong>
+                } @else {
+                  <a class="link" [routerLink]="['/catalogo', f.inmueble.id]">{{ f.inmueble.referencia }}</a>
+                }
+                <small>{{ f.inmueble.direccion }}</small>
+              </div>
+            </td>
+            <td data-label="Cliente">
+              <div class="vl-celda">
+                @if (f.cliente; as cl) {
+                  <a class="link" routerLink="/visitas/historial/cliente" [queryParams]="{ id: cl.id }" [attr.aria-label]="'Historial de visitas de ' + cl.nombre">{{ cl.nombre }}</a>
+                  <small class="num">C.I. {{ cl.cedula }}</small>
+                } @else {
+                  <strong>Cliente eliminado</strong>
+                }
+              </div>
+            </td>
+            <td data-label="Estado">
+              <div class="vl-estado">
+                <span class="badge" [class]="'badge--' + tono[f.v.estado]">{{ etiqueta[f.v.estado] }}</span>
+                @if (f.porCerrar) {
+                  <span class="badge badge--plain vl-por-cerrar" title="Su día ya llegó: márcala como realizada o cancélala">Por cerrar</span>
+                }
+                @if (f.cambiosHorario.length) {
+                  <small class="vl-cambios" [title]="'Último cambio: ' + f.cambiosHorario[f.cambiosHorario.length - 1].de.fecha + ' ' + f.cambiosHorario[f.cambiosHorario.length - 1].de.hora + ' → ' + f.v.fecha + ' ' + f.v.hora">
+                    <app-icon name="history" /> {{ f.cambiosHorario.length }} {{ f.cambiosHorario.length === 1 ? 'cambio de horario' : 'cambios de horario' }}
+                  </small>
+                }
+              </div>
+            </td>
+            <td data-label="Observaciones" class="cell-full vl-obs">
+              @if (f.v.comentario) {
+                <p>“{{ f.v.comentario }}”</p>
+              }
+              @if (f.v.motivoCancelacion) {
+                <p class="muted">Motivo: {{ f.v.motivoCancelacion }}</p>
+              }
+              @if (f.v.calificacion) {
+                <p class="vl-estrellas" [attr.aria-label]="'Calificación: ' + f.v.calificacion + ' de 5'">
+                  @for (s of estrellas; track s) {
+                    <app-icon name="star" [class.is-on]="s <= f.v.calificacion" />
+                  }
+                </p>
+              }
+              @if (!f.v.comentario && !f.v.motivoCancelacion && !f.v.calificacion) {
+                <span class="muted">—</span>
+              }
+            </td>
+            <td class="cell-actions">
+              @if (f.activa) {
+                <button type="button" class="vl-acc" (click)="ui.reprogramar(f.v._id)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Reprogramar la visita de ' + (f.cliente?.nombre ?? 'cliente') + ' del ' + f.v.fecha + ' ' + f.v.hora" title="Reprogramar">
+                  <app-icon name="calendar-clock" /><span>Reprogramar</span>
+                </button>
+                <button
+                  type="button"
+                  class="vl-acc vl-acc--ok"
+                  (click)="ui.marcarRealizada(f.v._id)"
+                  [disabled]="!f.puedeRealizar || datos.soloLectura()"
+                  [attr.aria-label]="f.puedeRealizar ? 'Marcar como realizada la visita del ' + f.v.fecha : 'Marcar como realizada: disponible a partir del ' + f.v.fecha"
+                  [title]="f.puedeRealizar ? 'Marcar como realizada' : 'Disponible a partir del día de la visita (' + f.v.fecha + ')'"
+                >
+                  <app-icon name="check-circle" /><span>Realizada</span>
+                </button>
+                <button type="button" class="vl-acc vl-acc--danger" (click)="ui.cancelar(f.v._id)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Cancelar la visita del ' + f.v.fecha + ' ' + f.v.hora" title="Cancelar visita">
+                  <app-icon name="calendar-x" /><span>Cancelar</span>
+                </button>
+              }
+              @if (!f.inmueble.eliminado) {
+                <a class="vl-acc" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: f.inmueble.id }" [attr.aria-label]="'Historial de visitas de ' + f.inmueble.referencia" title="Historial del inmueble">
+                  <app-icon name="history" /><span>Historial</span>
+                </a>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

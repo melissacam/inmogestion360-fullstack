@@ -275,7 +275,8 @@ export const visitas: VisitaSemilla[] = [
   { inm: 'INM-GYE-001', cli: 'C3', dia: -4, hora: '10:30', estado: 'realizada', calificacion: 5, comentario: 'Encantado con la piscina y el área BBQ; quiere volver con su familia.' },
   { inm: 'INM-GYE-001', cli: 'C3', dia: 7, hora: '10:30', estado: 'programada', comentario: 'Visita con la familia' },
   { inm: 'INM-GYE-002', cli: 'C3', dia: -2, hora: '14:00', estado: 'cancelada', motivo: 'El cliente viajó por trabajo' },
-  { inm: 'INM-CUE-001', cli: 'C2', dia: 1, hora: '09:00', estado: 'programada' },
+  // Pendiente de cierre: su día ya pasó y sigue activa → permite demostrar «Marcar como realizada».
+  { inm: 'INM-CUE-001', cli: 'C2', dia: -1, hora: '09:00', estado: 'programada' },
   { inm: 'INM-CUE-002', cli: 'C2', dia: -8, hora: '17:00', estado: 'realizada', calificacion: 4, comentario: 'Buena luz natural; el ascensor es algo lento.' },
   { inm: 'INM-GYE-005', cli: 'C4', dia: 4, hora: '11:30', estado: 'reprogramada', desde: { dia: 1, hora: '11:30' }, motivo: 'Cliente solicitó cambio por reunión' },
   { inm: 'INM-MCH-006', cli: 'C4', dia: -15, hora: '12:00', estado: 'cancelada', motivo: 'La clienta encontró otro local' },

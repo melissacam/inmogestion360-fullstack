@@ -94,12 +94,16 @@ req PUT "/inmuebles/$CREADO_ID" "$EDIT"; check "PUT válido" 200 '"precio.venta=
 req POST /inmuebles '{bad json'; check "JSON malformado → 400" 400 "$ERR"
 
 echo "== Visitas (reglas 4 y 5) =="
-V1=$(curl -s "$API/visitas?estado=programada" | json 'o.data[0]')
+HOY=$(node -e "console.log(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil'}).format(new Date()))")
+MANANA=$(node -e "const d=new Date('$HOY'+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);console.log(d.toISOString().slice(0,10))")
+V1=$(curl -s "$API/visitas?estado=programada&desde=$MANANA" | json 'o.data[0]')
 V1_INM=$(echo "$V1" | json 'o.inmuebleId'); V1_F=$(echo "$V1" | json 'o.fecha'); V1_H=$(echo "$V1" | json 'o.hora')
 req POST /visitas '{"inmuebleId":"'$V1_INM'","clienteId":"'$CLI_ID'","fecha":"'$V1_F'","hora":"'$V1_H'"}'
 check "misma franja que una visita activa → 409" 409 "$ERR"
 req GET "/visitas/disponibilidad?inmuebleId=$V1_INM&fecha=$V1_F&hora=$V1_H"
 check "disponibilidad de franja ocupada" 200 '"disponible="+o.data.disponible+" · "+o.data.motivos.map(m=>m.code).join(",")'
+req GET "/visitas/disponibilidad?inmuebleId=$V1_INM&fecha=$V1_F"
+check "franjas del día (sin hora)" 200 'o.data.franjas.length+" franjas · "+o.data.libres+" libres · ocupadas: "+o.data.franjas.filter(f=>f.estado==="ocupada").map(f=>f.hora).join(",")'
 FUT=$(node -e "const d=new Date(Date.now()+20*864e5);console.log(d.toISOString().slice(0,10))")
 req POST /visitas '{"inmuebleId":"'$INM_ID'","clienteId":"'$CLI_ID'","fecha":"2020-01-10","hora":"10:00"}'; check "visita en el pasado → 400" 400 "$ERR"
 req POST /visitas '{"inmuebleId":"'$INM_ID'","clienteId":"'$CLI_ID'","fecha":"'$FUT'","hora":"19:00"}'; check "fuera de horario → 400" 400 "$ERR"
@@ -121,8 +125,14 @@ req PATCH "/visitas/$VID/reprogramar" '{"fecha":"'$FUT'","hora":"10:00"}'; check
 req PATCH "/visitas/$VID/reprogramar" '{"fecha":"'$FUT'","hora":"15:30","motivo":"Cliente pidió la tarde"}'
 check "reprogramar" 200 'o.data.estado+" "+o.data.hora+" · historial: "+o.data.historialCambios.map(h=>h.accion).join(">")'
 req PATCH "/visitas/$VID/estado" '{"estado":"realizada","comentario":"Le encantó la vista","calificacion":5}'
-check "marcar realizada con impresión" 200 'o.data.estado+" · "+o.data.calificacion+"★ · "+o.data.comentario'
-req PATCH "/visitas/$VID/cancelar" '{"motivo":"x"}'; check "cancelar una realizada → 409" 409 "$ERR"
+check "marcar realizada una visita futura → 409" 409 "$ERR"
+PEND=$(curl -s "$API/visitas?estado=programada&hasta=$HOY" | json 'o.data[0]._id')
+req PATCH "/visitas/$PEND/estado" '{"estado":"realizada","calificacion":4}'; check "realizada sin impresión → 400" 400 "$ERR"
+req PATCH "/visitas/$PEND/estado" '{"estado":"realizada","comentario":"Le encantó la vista","calificacion":5}'
+check "marcar realizada (su día ya llegó) con impresión" 200 'o.data.estado+" · "+o.data.calificacion+"★ · "+o.data.comentario'
+req PATCH "/visitas/$PEND/cancelar" '{"motivo":"x"}'; check "cancelar una realizada → 409" 409 "$ERR"
+req PATCH "/visitas/$VID/cancelar" '{"motivo":"El cliente desistió"}'
+check "cancelar con motivo" 200 'o.data.estado+" · "+o.data.motivoCancelacion+" · historial: "+o.data.historialCambios.map(h=>h.accion).join(">")'
 req GET "/visitas?clienteId=$CLI_ID"; check "historial por cliente" 200 'o.meta.total+" visitas: "+o.data.map(v=>v.fecha+" "+v.estado).join(" | ")'
 req GET "/visitas?desde=2026-12-01&hasta=2026-11-01"; check "rango de fechas invertido → 400" 400 "$ERR"
 

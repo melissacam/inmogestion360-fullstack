@@ -102,8 +102,37 @@ const ESCENAS = [
     },
   },
 
-  // Fases siguientes (visitas, consultas, reportes): se fotografían tal como estén
-  { nombre: 'visitas', ruta: '/visitas', anchos: ['escritorio', 'movil'] },
+  // Visitas (Fase 5)
+  { nombre: 'visitas-lista', ruta: '/visitas', anchos: ['escritorio', 'tablet', 'movil'] },
+  {
+    nombre: 'visitas-formulario-franjas',
+    ruta: async () => `/visitas?nueva=1&inmuebleId=${await idDe('INM-MCH-002')}`,
+    anchos: ['escritorio', 'movil'],
+    completa: false,
+    preparar: (p) => prepararFormulario(p, false),
+  },
+  {
+    nombre: 'visitas-conflicto-409',
+    ruta: async () => `/visitas?nueva=1&inmuebleId=${await idDe('INM-MCH-002')}`,
+    anchos: ['escritorio', 'movil'],
+    completa: false,
+    preparar: (p) => prepararFormulario(p, true),
+  },
+  {
+    nombre: 'visitas-marcar-realizada',
+    ruta: '/visitas',
+    anchos: ['escritorio'],
+    completa: false,
+    preparar: async (p) => {
+      await p.locator('.vl-acc--ok:not(:disabled)').first().click();
+      await p.fill('#va-comentario', 'Le gustó la luz natural; pide una segunda visita con su familia.');
+      await p.locator('input[data-estrellas="4"]').check({ force: true });
+    },
+  },
+  { nombre: 'visitas-historial-inmueble', ruta: async () => `/visitas/historial/inmueble?id=${await idDe('INM-MCH-002')}`, anchos: ['escritorio', 'movil'] },
+  { nombre: 'visitas-historial-cliente', ruta: async () => `/visitas/historial/cliente?id=${await clienteConMasVisitas()}`, anchos: ['escritorio', 'movil'] },
+
+  // Fases siguientes (consultas, reportes): se fotografían tal como estén
   { nombre: 'consultas', ruta: '/consultas', anchos: ['escritorio', 'movil'] },
   { nombre: 'reportes', ruta: '/reportes', anchos: ['escritorio'] },
   { nombre: 'ficha', ruta: async () => `/reportes/ficha/${await idDe('INM-MCH-002')}`, anchos: ['escritorio'] },
@@ -121,6 +150,41 @@ const ESCENAS = [
     },
   },
 ];
+
+/** Cliente con más visitas (los _id cambian con cada `npm run seed`). */
+async function clienteConMasVisitas() {
+  const { data } = await api('/visitas');
+  const conteo = new Map();
+  for (const v of data) conteo.set(v.clienteId, (conteo.get(v.clienteId) ?? 0) + 1);
+  return [...conteo.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
+
+/**
+ * Formulario de visita sobre INM-MCH-002: cliente + fecha de una visita ya programada
+ * (para que se vean franjas ocupadas). Con `conflicto`, elige la franja ocupada y envía → panel 409.
+ */
+async function prepararFormulario(page, conflicto) {
+  const { data: visitas } = await api('/visitas');
+  const inm = await idDe('INM-MCH-002');
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
+  const ocupada = visitas.find((v) => v.inmuebleId === inm && v.estado === 'programada' && v.fecha > hoy);
+  const otro = visitas.find((v) => v.clienteId !== ocupada.clienteId)?.clienteId;
+  const { data: clientes } = await api('/clientes');
+  const cliente = clientes.find((c) => c._id === otro);
+  await page.fill('#vf-cliente', cliente.cedula);
+  await page.press('#vf-cliente', 'Enter');
+  await page.fill('#vf-fecha', ocupada.fecha);
+  await page.locator('#vf-fecha').blur();
+  await page.waitForSelector('.fr__item--ocupada');
+  if (conflicto) {
+    await page.locator(`.fr__item:has(input[value="${ocupada.hora}"])`).click();
+    await page.getByRole('button', { name: 'Programar visita', exact: true }).click();
+    await page.waitForSelector('#vf-error');
+  } else {
+    await page.locator('.fr__item--libre').nth(6).click();
+    await page.waitForSelector('.vf-verif .field__ok');
+  }
+}
 
 async function vista(page, nombre) {
   await page.getByRole('button', { name: nombre, exact: true }).click();

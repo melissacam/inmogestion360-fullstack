@@ -1,17 +1,18 @@
 import type { FilterQuery } from 'mongoose';
 import { ClienteModel } from '../models/cliente.model.js';
-import { ESTADOS_SIN_VISITAS, ESTADOS_VISITA_ACTIVOS, type EstadoVisita } from '../models/constants.js';
+import { ESTADOS_SIN_VISITAS, ESTADOS_VISITA_ACTIVOS, HORARIO, type EstadoVisita } from '../models/constants.js';
 import { InmuebleModel } from '../models/inmueble.model.js';
 import { VisitaModel, type IVisita, type VisitaDoc } from '../models/visita.model.js';
 import type {
   CrearVisitaBody,
   DisponibilidadQuery,
   EstadoVisitaBody,
+  FranjaQuery,
   ReprogramarVisitaBody,
   VisitaQuery,
 } from '../schemas/visita.schema.js';
 import { HttpError, type ErrorCode } from '../utils/http-error.js';
-import { validarFranja } from '../utils/tiempo.js';
+import { ahoraEcuador, franjasDelHorario, sumarDias, validarFranja } from '../utils/tiempo.js';
 import { obtenerOFallar } from './helpers.js';
 
 interface Problema {
@@ -24,17 +25,9 @@ interface Problema {
 
 const esActiva = (estado: EstadoVisita): boolean => (ESTADOS_VISITA_ACTIVOS as readonly string[]).includes(estado);
 
-/**
- * Evalúa TODAS las reglas de agenda (4 y 5) y devuelve la lista de problemas.
- * La usa tanto el endpoint de disponibilidad (consulta previa del frontend)
- * como crear/reprogramar (validación definitiva en el backend).
- */
-async function evaluarFranja(p: DisponibilidadQuery): Promise<Problema[]> {
+/** Regla 4 (referencias): cliente e inmueble existen y el inmueble admite visitas. */
+async function problemasDeReferencias(p: Pick<DisponibilidadQuery, 'inmuebleId' | 'clienteId'>): Promise<Problema[]> {
   const problemas: Problema[] = [];
-
-  const errorFranja = validarFranja(p.fecha, p.hora);
-  if (errorFranja) problemas.push({ status: 400, code: 'VALIDATION_ERROR', campo: 'fecha', mensaje: errorFranja });
-
   const [inmueble, cliente] = await Promise.all([
     InmuebleModel.findById(p.inmuebleId).select('referencia estado').lean(),
     p.clienteId ? ClienteModel.findById(p.clienteId).select('nombres apellidos').lean() : Promise.resolve(undefined),
@@ -53,6 +46,20 @@ async function evaluarFranja(p: DisponibilidadQuery): Promise<Problema[]> {
   if (cliente === null) {
     problemas.push({ status: 400, code: 'REFERENCE_NOT_FOUND', campo: 'clienteId', mensaje: 'El cliente indicado no existe' });
   }
+  return problemas;
+}
+
+/**
+ * Evalúa TODAS las reglas de agenda (4 y 5) para UNA franja y devuelve la lista de problemas.
+ * La usa tanto el endpoint de disponibilidad (consulta previa del frontend)
+ * como crear/reprogramar (validación definitiva en el backend).
+ */
+async function evaluarFranja(p: FranjaQuery): Promise<Problema[]> {
+  const problemas: Problema[] = [];
+
+  const errorFranja = validarFranja(p.fecha, p.hora);
+  if (errorFranja) problemas.push({ status: 400, code: 'VALIDATION_ERROR', campo: 'fecha', mensaje: errorFranja });
+  problemas.push(...(await problemasDeReferencias(p)));
 
   const excluir = p.excluirVisitaId ? { _id: { $ne: p.excluirVisitaId } } : {};
   const activa = { estado: { $in: ESTADOS_VISITA_ACTIVOS } };
@@ -80,6 +87,59 @@ async function evaluarFranja(p: DisponibilidadQuery): Promise<Problema[]> {
     });
   }
   return problemas;
+}
+
+export type EstadoFranja = 'libre' | 'ocupada' | 'cliente' | 'actual' | 'pasada' | 'fuera';
+
+/**
+ * Estado de las 20 franjas de un día (08:00–17:30) para un inmueble (y cliente):
+ * - `ocupada`: el inmueble ya tiene una visita activa (regla 5).
+ * - `cliente`: el cliente ya tiene otra visita activa a esa hora.
+ * - `actual`: franja de la propia visita al reprogramar.
+ * - `pasada` / `fuera`: ya pasó o supera la anticipación máxima (regla 4).
+ * `motivos` recoge problemas que afectan al día entero (inmueble vendido, cliente inexistente…).
+ */
+async function franjasDelDia(q: DisponibilidadQuery) {
+  const ahora = ahoraEcuador();
+  const motivos = (await problemasDeReferencias(q)).map(({ code, campo, mensaje }) => ({ code, campo, mensaje }));
+  if (q.fecha < ahora.fecha) {
+    motivos.push({ code: 'VALIDATION_ERROR', campo: 'fecha', mensaje: 'No se pueden programar visitas en el pasado' });
+  } else if (q.fecha > sumarDias(ahora.fecha, HORARIO.diasMaxAnticipacion)) {
+    motivos.push({
+      code: 'VALIDATION_ERROR',
+      campo: 'fecha',
+      mensaje: `Solo se pueden programar visitas con hasta ${HORARIO.diasMaxAnticipacion} días de anticipación`,
+    });
+  }
+
+  const excluir = q.excluirVisitaId ? { _id: { $ne: q.excluirVisitaId } } : {};
+  const activa = { estado: { $in: ESTADOS_VISITA_ACTIVOS } };
+  const [delInmueble, delCliente, propia] = await Promise.all([
+    VisitaModel.find({ inmuebleId: q.inmuebleId, fecha: q.fecha, ...activa, ...excluir }).select('hora estado').lean(),
+    q.clienteId ? VisitaModel.find({ clienteId: q.clienteId, fecha: q.fecha, ...activa, ...excluir }).select('hora estado').lean() : [],
+    q.excluirVisitaId ? VisitaModel.findById(q.excluirVisitaId).select('fecha hora').lean() : null,
+  ]);
+
+  const franjas = franjasDelHorario().map((hora) => {
+    const no = (estado: EstadoFranja, mensaje: string, choque?: { _id: unknown; estado: EstadoVisita }) => ({
+      hora,
+      disponible: false,
+      estado,
+      mensaje,
+      ...(choque ? { conflicto: { visitaId: choque._id, estado: choque.estado } } : {}),
+    });
+    if (propia && propia.fecha === q.fecha && propia.hora === hora) return no('actual', 'Franja actual de la visita');
+    if (`${q.fecha} ${hora}` <= `${ahora.fecha} ${ahora.hora}`) return no('pasada', 'Esta hora ya pasó');
+    const error = validarFranja(q.fecha, hora, ahora);
+    if (error) return no('fuera', error);
+    const choque = delInmueble.find((v) => v.hora === hora);
+    if (choque) return no('ocupada', `El inmueble ya tiene una visita ${choque.estado} a las ${hora}`, choque);
+    const choqueCliente = delCliente.find((v) => v.hora === hora);
+    if (choqueCliente) return no('cliente', `El cliente ya tiene otra visita ${choqueCliente.estado} a las ${hora}`, choqueCliente);
+    return { hora, disponible: !motivos.length, estado: 'libre' as EstadoFranja, mensaje: 'Libre' };
+  });
+
+  return { fecha: q.fecha, motivos, libres: franjas.filter((f) => f.disponible).length, franjas };
 }
 
 /** Lanza el problema más relevante: primero los de datos (400), luego los conflictos (409). */
@@ -119,8 +179,10 @@ export const visitasService = {
     return visita;
   },
 
+  /** Con `hora`: una franja (¿se puede guardar?). Sin `hora`: el día completo para el selector de franjas. */
   async disponibilidad(q: DisponibilidadQuery) {
-    const problemas = await evaluarFranja(q);
+    if (!q.hora) return franjasDelDia(q);
+    const problemas = await evaluarFranja({ ...q, hora: q.hora });
     return {
       disponible: problemas.length === 0,
       motivos: problemas.map(({ code, campo, mensaje, conflicto }) => ({ code, campo, mensaje, ...(conflicto ? { conflicto } : {}) })),
@@ -187,6 +249,15 @@ export const visitasService = {
       throw HttpError.conflict('Una visita cancelada no puede marcarse como realizada', { estado: visita.estado }, 'INVALID_STATE');
     }
     const yaRealizada = visita.estado === 'realizada';
+    // Solo se cierra como realizada una visita cuyo día ya llegó (hora de Ecuador).
+    const hoy = ahoraEcuador().fecha;
+    if (!yaRealizada && visita.fecha > hoy) {
+      throw HttpError.conflict(
+        `La visita es el ${visita.fecha} a las ${visita.hora}: solo puede marcarse como realizada a partir de ese día`,
+        { fecha: visita.fecha, hora: visita.hora, hoy },
+        'INVALID_STATE',
+      );
+    }
     visita.historialCambios.push({
       fecha: new Date(),
       accion: yaRealizada ? 'actualizada' : 'realizada',

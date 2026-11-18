@@ -7,6 +7,7 @@ import type {
   ClienteDatos,
   CrearVisitaDatos,
   Disponibilidad,
+  DisponibilidadDia,
   Estadisticas,
   EstadoVisita,
   Inmueble,
@@ -77,26 +78,51 @@ export class InmueblesApi extends CrudApi<Inmueble, InmuebleDatos> {
   }
 }
 
+export interface ConsultaFranjas {
+  inmuebleId: string;
+  fecha: string;
+  clienteId?: string;
+  /** Al reprogramar: la propia visita no cuenta como conflicto (su franja sale como "actual"). */
+  excluirVisitaId?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class VisitasApi extends CrudApi<Visita, CrearVisitaDatos> {
   protected readonly recurso = 'visitas';
+  private readonly sinToast = () => new HttpContext().set(SIN_TOAST, true);
 
-  disponibilidad(q: { inmuebleId: string; fecha: string; hora: string; clienteId?: string; excluirVisitaId?: string }) {
+  /** Verificación de UNA franja antes de guardar (sin toast: el formulario muestra el resultado). */
+  disponibilidad(q: ConsultaFranjas & { hora: string }) {
     return this.http
-      .get<ApiRespuesta<Disponibilidad>>(`${this.url}/disponibilidad`, { params: aParams(q), context: new HttpContext().set(SIN_TOAST, true) })
+      .get<ApiRespuesta<Disponibilidad>>(`${this.url}/disponibilidad`, { params: aParams(q), context: this.sinToast() })
       .pipe(map((r) => r.data));
   }
 
-  reprogramar(id: string, datos: { fecha: string; hora: string; motivo?: string }): Observable<Visita> {
-    return this.http.patch<ApiRespuesta<Visita>>(`${this.url}/${id}/reprogramar`, datos).pipe(map((r) => r.data));
+  /** Las 20 franjas del día (libres / ocupadas / pasadas) para el selector. */
+  franjas(q: ConsultaFranjas): Observable<DisponibilidadDia> {
+    return this.http
+      .get<ApiRespuesta<DisponibilidadDia>>(`${this.url}/disponibilidad`, { params: aParams(q), context: this.sinToast() })
+      .pipe(map((r) => r.data));
   }
 
-  cancelar(id: string, motivo = ''): Observable<Visita> {
-    return this.http.patch<ApiRespuesta<Visita>>(`${this.url}/${id}/cancelar`, { motivo }).pipe(map((r) => r.data));
+  programar(datos: CrearVisitaDatos, context?: HttpContext): Observable<Visita> {
+    return this.http.post<ApiRespuesta<Visita>>(this.url, datos, { context }).pipe(map((r) => r.data));
   }
 
-  cambiarEstado(id: string, datos: { estado: 'realizada' | 'cancelada'; comentario?: string; calificacion?: number | null }) {
-    return this.http.patch<ApiRespuesta<Visita>>(`${this.url}/${id}/estado`, datos).pipe(map((r) => r.data));
+  reprogramar(id: string, datos: { fecha: string; hora: string; motivo?: string }, context?: HttpContext): Observable<Visita> {
+    return this.http.patch<ApiRespuesta<Visita>>(`${this.url}/${id}/reprogramar`, datos, { context }).pipe(map((r) => r.data));
+  }
+
+  cancelar(id: string, motivo = '', context?: HttpContext): Observable<Visita> {
+    return this.http.patch<ApiRespuesta<Visita>>(`${this.url}/${id}/cancelar`, { motivo }, { context }).pipe(map((r) => r.data));
+  }
+
+  cambiarEstado(
+    id: string,
+    datos: { estado: 'realizada' | 'cancelada'; comentario?: string; calificacion?: number | null },
+    context?: HttpContext,
+  ): Observable<Visita> {
+    return this.http.patch<ApiRespuesta<Visita>>(`${this.url}/${id}/estado`, datos, { context }).pipe(map((r) => r.data));
   }
 }
 

@@ -1,0 +1,186 @@
+<form class="modal__panel vf" [formGroup]="form" (ngSubmit)="guardar()" novalidate [attr.aria-busy]="enviando()">
+  <header class="modal__head">
+    <div class="modal__icon"><app-icon [name]="esReprogramar() ? 'calendar-clock' : 'calendar-plus'" /></div>
+    <div>
+      <span class="eyebrow">Agenda de visitas</span>
+      <h2 id="vf-titulo">{{ esReprogramar() ? 'Reprogramar visita' : 'Programar visita' }}</h2>
+      <p>Franjas de 30 min · atención de 08:00 a 18:00 (hora de Ecuador)</p>
+    </div>
+    <button type="button" class="icon-btn modal__cerrar" (click)="cerrar.emit()" [disabled]="enviando()" aria-label="Cerrar sin guardar"><app-icon name="x" /></button>
+  </header>
+
+  @if (datos.soloLectura()) {
+    <p class="callout callout--warning" role="status"><app-icon name="wifi-off" /> Sin conexión con el servidor: no se pueden guardar cambios.</p>
+  }
+
+  <!-- Error del backend (409 conflicto de horario, 400 validación…) DENTRO del formulario -->
+  @if (errorServidor(); as err) {
+    <section id="vf-error" class="vf-error" [class.vf-error--conflicto]="err.code === 'SCHEDULE_CONFLICT'" role="alert" tabindex="-1" aria-labelledby="vf-error-t">
+      <div class="vf-error__head">
+        <span class="vf-error__icon"><app-icon [name]="err.code === 'SCHEDULE_CONFLICT' ? 'calendar-x' : 'alert-triangle'" /></span>
+        <div>
+          <span class="vf-error__code num">{{ err.status ? 'HTTP ' + err.status + ' · ' : '' }}{{ err.code }}</span>
+          <h3 id="vf-error-t">{{ err.titulo }}</h3>
+        </div>
+      </div>
+      <p class="vf-error__msg">{{ err.mensaje }}</p>
+      @if (err.motivos.length) {
+        <ul class="vf-error__motivos">
+          @for (m of err.motivos; track m) {
+            <li>{{ m }}</li>
+          }
+        </ul>
+      }
+      @if (err.conflicto; as cf) {
+        <p class="vf-error__cf">
+          <app-icon name="user" />
+          Franja ocupada por la visita de <strong>{{ cf.cliente?.nombre ?? 'otro cliente' }}</strong>
+          a {{ cf.inmueble.referencia }} ({{ etiquetaEstadoVisita[cf.v.estado].toLowerCase() }}, {{ fechaLocal(cf.v.fecha) | date: 'EEE d MMM' }} · {{ cf.v.hora }}).
+        </p>
+      }
+      @if (err.code === 'SCHEDULE_CONFLICT' && alternativas().length) {
+        <div class="vf-error__alt">
+          <span>Franjas libres más cercanas:</span>
+          @for (h of alternativas(); track h) {
+            <button type="button" class="chip" (click)="elegirAlternativa(h)" [attr.aria-label]="'Elegir la franja de las ' + h"><app-icon name="clock" />{{ h }}</button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (esReprogramar()) {
+    @if (visita(); as f) {
+      <section class="vf-actual" aria-label="Visita que se reprograma">
+        <div>
+          <span class="eyebrow">Cliente</span>
+          <strong>{{ f.cliente?.nombre ?? 'Cliente eliminado' }}</strong>
+          <small class="num">{{ f.cliente ? 'C.I. ' + f.cliente.cedula : '' }}</small>
+        </div>
+        <div>
+          <span class="eyebrow">Inmueble</span>
+          <strong>{{ f.inmueble.referencia }}</strong>
+          <small>{{ f.inmueble.direccion }}</small>
+        </div>
+        <div>
+          <span class="eyebrow">Franja actual</span>
+          <strong class="num">{{ fechaLocal(f.v.fecha) | date: 'EEE d MMM y' }} · {{ f.v.hora }}</strong>
+          <span class="badge" [class]="'badge--' + tonoEstadoVisita[f.v.estado]">{{ etiquetaEstadoVisita[f.v.estado] }}</span>
+        </div>
+      </section>
+      @if (!f.activa) {
+        <p class="callout callout--danger" role="alert"><app-icon name="alert-circle" /> Esta visita está {{ etiquetaEstadoVisita[f.v.estado].toLowerCase() }}: ya no se puede reprogramar.</p>
+      }
+    } @else {
+      <p class="callout callout--danger" role="alert"><app-icon name="alert-circle" /> La visita ya no existe.</p>
+    }
+  }
+
+  <div class="vf-grid">
+    <div class="vf-col">
+      @if (!esReprogramar()) {
+        <app-campo para="vf-cliente" etiqueta="Cliente" [control]="c.clienteId" obligatorio ayuda="Busca por nombres, apellidos o cédula">
+          <app-combo-busqueda inputId="vf-cliente" formControlName="clienteId" [opciones]="opcionesClientes()" etiqueta="Clientes" placeholder="Nombre o cédula…" />
+        </app-campo>
+
+        <app-campo para="vf-inmueble" etiqueta="Inmueble" [control]="c.inmuebleId" obligatorio ayuda="Busca por referencia (p. ej. INM-MCH-002), dirección o ciudad">
+          <app-combo-busqueda inputId="vf-inmueble" formControlName="inmuebleId" [opciones]="opcionesInmuebles()" etiqueta="Inmuebles" placeholder="Referencia, dirección o ciudad…" />
+        </app-campo>
+
+        @if (inmueble(); as x) {
+          <div class="vf-inm">
+            <img [src]="x.i.imagenPrincipal | imgAncho: 160" [alt]="''" width="160" height="110" appImgFallback />
+            <div class="vf-inm__txt">
+              <strong>{{ x.i.referencia }} · {{ etiquetaTipo[x.i.tipo] }}</strong>
+              <small>{{ x.i.direccion }}, {{ x.i.ciudad }}</small>
+              <span class="vf-inm__meta">
+                <span class="badge" [class]="'badge--' + tonoEstado[x.i.estado]">{{ etiquetaEstado[x.i.estado] }}</span>
+                @if (x.llaves) {
+                  <span class="vf-inm__llaves"><app-icon name="key" /> Llaves: {{ x.llaves.nombre }}</span>
+                }
+              </span>
+            </div>
+          </div>
+        }
+      }
+
+      <app-campo para="vf-fecha" [etiqueta]="esReprogramar() ? 'Nueva fecha' : 'Fecha'" [control]="c.fecha" obligatorio [ayuda]="c.fecha.value ? (fechaLocal(c.fecha.value) | date: 'EEEE d \'de\' MMMM \'de\' y') ?? '' : 'Desde hoy'">
+        <input id="vf-fecha" class="input num" type="date" formControlName="fecha" [min]="fechaMin()" [max]="fechaMax()" />
+      </app-campo>
+
+      @if (esReprogramar()) {
+        <app-campo para="vf-motivo" etiqueta="Motivo del cambio" [control]="c.motivo" ayuda="Opcional · queda registrado en el historial de cambios">
+          <textarea id="vf-motivo" class="textarea" formControlName="motivo" rows="3" placeholder="Ej. el cliente pidió la tarde"></textarea>
+        </app-campo>
+      }
+    </div>
+
+    <fieldset id="vf-franjas" class="vf-franjas" [class.is-invalid]="!!errorHora()">
+      <legend id="vf-franjas-l" class="field__label">{{ esReprogramar() ? 'Nueva hora' : 'Hora' }} <span class="field__req" aria-hidden="true">*</span></legend>
+
+      <div class="vf-franjas__estado" aria-live="polite">
+        @if (cargandoFranjas()) {
+          <span class="field__status"><span class="spinner" aria-hidden="true"></span>Consultando disponibilidad…</span>
+        } @else if (faltaParaFranjas(); as falta) {
+          <span class="muted">{{ falta }}</span>
+        } @else if (errorFranjas(); as e) {
+          <span class="field__error"><app-icon name="wifi-off" />{{ e }}</span>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="recargarFranjas()"><app-icon name="refresh" /> Reintentar</button>
+        } @else if (dia(); as d) {
+          <span><strong class="num">{{ d.libres }}</strong> {{ d.libres === 1 ? 'franja libre' : 'franjas libres' }} · {{ fechaLocal(d.fecha) | date: 'EEE d MMM' }}</span>
+          <button type="button" class="icon-btn vf-franjas__refrescar" (click)="recargarFranjas()" aria-label="Volver a consultar la disponibilidad" title="Actualizar"><app-icon name="refresh" /></button>
+        }
+      </div>
+
+      @if (dia()?.motivos?.length) {
+        <ul class="callout callout--warning vf-franjas__motivos" role="status">
+          @for (m of dia()!.motivos; track m.mensaje) {
+            <li>{{ m.mensaje }}</li>
+          }
+        </ul>
+      }
+
+      <app-franjas-selector formControlName="hora" nombre="vf-franja" [franjas]="franjas()" [cargando]="cargandoFranjas() || !!faltaParaFranjas()" etiquetadoPor="vf-franjas-l" descritoPor="vf-franjas-msg" />
+
+      <div id="vf-franjas-msg" class="vf-verif" aria-live="polite">
+        @switch (verificacion()?.estado) {
+          @case ('verificando') {
+            <p class="field__status"><span class="spinner" aria-hidden="true"></span>Verificando la franja de las {{ verificacion()!.hora }}…</p>
+          }
+          @case ('libre') {
+            <p class="field__ok"><app-icon name="check-circle" />Franja de las {{ verificacion()!.hora }} verificada: disponible.</p>
+          }
+          @case ('conflicto') {
+            @if (verificacion(); as v) {
+              @if (v.estado === 'conflicto') {
+                <p class="field__error">
+                  <app-icon name="alert-triangle" />
+                  <span>{{ v.motivos[0]?.mensaje ?? 'Franja no disponible' }}. Si guardas igualmente, el servidor rechazará la visita (409).</span>
+                </p>
+              }
+            }
+          }
+          @case ('error') {
+            <p class="field__hint">No se pudo verificar la franja ahora; el servidor la validará al guardar.</p>
+          }
+          @default {
+            @if (errorHora(); as m) {
+              <p class="field__error"><app-icon name="alert-circle" />{{ m }}</p>
+            }
+          }
+        }
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="modal__actions">
+    <button type="button" class="btn" (click)="cerrar.emit()" [disabled]="enviando()">Cancelar</button>
+    <button type="submit" class="btn btn--primary" [disabled]="enviando() || datos.soloLectura() || (esReprogramar() && !visita()?.activa)">
+      @if (enviando()) {
+        <span class="spinner" aria-hidden="true"></span> Guardando…
+      } @else {
+        <app-icon [name]="esReprogramar() ? 'calendar-clock' : 'calendar-check'" /> {{ esReprogramar() ? 'Reprogramar' : 'Programar visita' }}
+      }
+    </button>
+  </div>
+</form>

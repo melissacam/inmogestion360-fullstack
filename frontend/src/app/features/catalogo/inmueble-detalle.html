@@ -90,6 +90,7 @@
             <div class="det-sec__head">
               <h2 id="det-visitas">Visitas del inmueble</h2>
               <span class="muted num">{{ visitas().total }} en total</span>
+              <a class="link det-historial" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: i._id }"><app-icon name="history" /> Ver historial completo</a>
             </div>
             @if (!visitas().total) {
               <p class="muted">Aún no hay visitas registradas para este inmueble.</p>
@@ -157,6 +158,7 @@
                   {{ datos.soloLectura() ? 'Sin conexión: modo solo lectura.' : 'No se programan visitas a inmuebles ' + etiquetaEstado[i.estado].toLowerCase() + 's.' }}
                 </p>
               }
+              <a class="btn" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: i._id }"><app-icon name="history" /> Historial de visitas</a>
               <a class="btn" [routerLink]="['/reportes/ficha', i._id]"><app-icon name="file-text" /> Ver ficha</a>
             </div>
           </section>

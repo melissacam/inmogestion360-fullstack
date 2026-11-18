@@ -27,6 +27,18 @@ const aMinutos = (hora: string): number => {
   return h * 60 + m;
 };
 
+const aHora = (minutos: number): string =>
+  `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
+
+/** Franjas de inicio de visita del horario de atención: 08:00, 08:30 … 17:30. */
+export function franjasDelHorario(): string[] {
+  const franjas: string[] = [];
+  for (let m = aMinutos(HORARIO.apertura); m + HORARIO.minutosFranja <= aMinutos(HORARIO.cierre); m += HORARIO.minutosFranja) {
+    franjas.push(aHora(m));
+  }
+  return franjas;
+}
+
 /**
  * Regla 4: valida que la franja esté en el futuro, dentro del horario de atención
  * (08:00–18:00, la última visita empieza a las 17:30) y alineada a franjas de 30 min.

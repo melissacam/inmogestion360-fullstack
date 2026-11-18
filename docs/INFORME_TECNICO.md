@@ -53,6 +53,8 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 | Disponibles en venta | `estado = disponible` y `modalidad ∈ {venta, ambas}` |
 | Disponibles en alquiler | `estado = disponible` y `modalidad ∈ {alquiler, ambas}` |
 | Visitas próximas | Visitas activas con fecha/hora ≥ ahora (hora de Ecuador) |
+| Visitas registradas | Todas las visitas (cualquier estado); el detalle desglosa realizadas y canceladas |
+| Por cerrar *(detalle)* | Visitas activas cuya fecha/hora ya pasó: falta marcarlas como realizadas o cancelarlas |
 
 ## 3. Reglas de negocio y dónde se validan
 
@@ -61,8 +63,8 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 | 1 | Referencia única; superficie y precios > 0 | zod (`inmueble.schema.ts`) + `asegurarUnico` + índice único → 409 | `V.referencia()` + validador asíncrono `referenciaDisponible` (debounce 450 ms) + `V.positivo()` |
 | 2 | Precios coherentes con la modalidad | `precioCoherente` (zod `superRefine`) → 400 | `InmuebleForm.aplicarModalidad`: habilita/deshabilita y **limpia** el precio que deja de aplicar |
 | 3 | Campos obligatorios por tipo | unión discriminada zod + validadores de cada discriminator Mongoose | tabla `CARACTERISTICAS` (un `FormGroup` por subclase; sólo el del tipo activo está habilitado) |
-| 4 | Visitas: cliente/inmueble existentes, fecha/hora válidas, futuro, 08:00–18:00, no a vendidos/inactivos | `visitas.service.ts` (`evaluarFranja`) | *(Fase 5)* |
-| 5 | Sin dos visitas activas en el mismo inmueble/fecha/hora | servicio + índice único parcial → 409 | *(Fase 5)* |
+| 4 | Visitas: cliente/inmueble existentes, fecha/hora válidas, futuro, 08:00–18:00, no a vendidos/inactivos | `visitas.service.ts` (`evaluarFranja`, `franjasDelDia`) | `VisitaForm`: validadores de cliente/inmueble contra los stores (vendidos/inactivos deshabilitados en el selector), fecha no pasada (`min` + validador), sólo franjas de 30 min; franjas pasadas no seleccionables |
+| 5 | Sin dos visitas activas en el mismo inmueble/fecha/hora | servicio + índice único parcial → 409 | selector de franjas (GET `/visitas/disponibilidad` sin hora) + verificación de la franja elegida; el 409 se muestra en un panel dentro del formulario con franjas alternativas |
 | 6 | No borrar propietario/oficina con inmuebles, cliente con visitas, inmueble con visitas activas | servicios (`eliminar`) → 409 con conteo y listado | `BajasService` + `ReasignarDialog` (POST `/:id/reasignar`); 409 de cliente/inmueble → toast con el motivo |
 | 7 | Borrado coherente de visitas históricas | `inmuebles.service.ts` (`eliminar`, transacción) | aviso en la confirmación; tras borrar se recarga el store de visitas |
 
@@ -120,5 +122,34 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 ### 5.6 Capturas
 - Las capturas por fase se retiraron. `npm run capturas` (`scripts/capturas.mjs`, playwright-core con el Edge instalado) genera el set final en `docs/capturas/` en la Fase 9, con la API y la web en marcha.
 
-## 6. Pendiente de documentar (fases siguientes)
+## 6. Gestión de visitas (Fase 5)
+
+### 6.1 Componentes y servicios
+| Pieza | Ruta / ubicación | Responsabilidad |
+|---|---|---|
+| `VisitasShell` | `/visitas` (contenedor) | Cabecera con el resumen de la agenda (próximas, por cerrar, realizadas, total), pestañas Agenda / Historial por inmueble / Historial por cliente y los diálogos |
+| `VisitasLista` | `/visitas` | Lista general: filtros por estado (chips con conteo y color de la paleta), rango de fechas (+ atajos Hoy / 7 días / Desde hoy / Anteriores), texto y orden. Tabla en escritorio, tarjetas en móvil. `?nueva=1&inmuebleId=…` abre el formulario precargado |
+| `VisitaForm` | diálogo | Programar / reprogramar con Typed Reactive Forms; selectores con búsqueda; fecha; selector de franjas; panel de error del servidor |
+| `FranjasSelector` | `features/visitas` | Grupo de radios accesible (ControlValueAccessor) con las 20 franjas: libre / ocupada / cliente ocupado / actual / pasada |
+| `VisitaAccion` | diálogo | Cancelar (confirmación + motivo opcional) y marcar realizada (impresión obligatoria + calificación 1–5 opcional) |
+| `HistorialVisitas` | `/visitas/historial/inmueble?id=…`, `/visitas/historial/cliente?id=…` | Selector + resumen + línea de tiempo cronológica (marcador «Hoy», estado, fecha/hora, cliente o inmueble, comentario, calificación, motivo y cambios de horario) |
+| `ComboBusqueda` | `shared/ui` | Combobox ARIA reutilizable (↑/↓/Enter/Esc) como ControlValueAccessor: búsqueda sin tildes por nombre/cédula o referencia/dirección |
+| `AgendaService` | `core/state` | Lógica de presentación sin estado propio: une visitas + clientes + inmuebles + reloj con `computed()`; filtra (sobre copias), cuenta por estado, arma historiales y el resumen que usan dashboard y cabecera |
+| `RelojService` | `core/services` | Hora de Ecuador como signal (cada 30 s): «próximas», «por cerrar» y franjas pasadas se recalculan sin recargar |
+| `VisitasUi` | `features/visitas` | Estado de interfaz: diálogo abierto y filtros de la lista (se conservan al ir al historial y volver) |
+
+### 6.2 Decisiones
+- **Disponibilidad por día:** `GET /api/visitas/disponibilidad` sin `hora` devuelve las 20 franjas del día con su estado (`libre`, `ocupada`, `cliente`, `actual`, `pasada`, `fuera`) y los problemas que afectan al día completo. Con `hora` mantiene el comportamiento anterior (una franja). Ambas variantes reutilizan las mismas reglas que el alta (`problemasDeReferencias`, `validarFranja`).
+- **Las franjas ocupadas se pueden elegir a propósito:** se marcan en rojo, la verificación avisa del choque y, si se envía igualmente, el backend responde **409 SCHEDULE_CONFLICT**, que se muestra en un panel dentro del formulario (código HTTP, mensaje, visita que ocupa la franja y franjas libres cercanas con un clic). Así se demuestra que la regla 5 se valida en el servidor y no sólo en la interfaz. Las pasadas y la franja actual (al reprogramar) no son seleccionables.
+- **Errores en el formulario, no en toasts:** las operaciones de agenda se envían con `SIN_TOAST`; formulario y diálogos presentan el error del backend en su propio panel. El éxito sí se notifica con toast.
+- **Marcar como realizada sólo cuando su día llegó** (fecha ≤ hoy, hora de Ecuador) y con **impresión obligatoria**; se valida en el frontend (botón deshabilitado con explicación, campo obligatorio) y en el backend (`409 INVALID_STATE` para visitas futuras; zod `refine` → 400 sin comentario). Se compara la fecha (no la hora) para poder registrar la impresión el mismo día.
+- **Visitas «por cerrar»:** activas cuyo momento ya pasó. La semilla incluye una (INM-CUE-001, ayer 09:00) para demostrar el cierre; el total sigue siendo 15.
+- **Reprogramar** registra en `historialCambios` la franja anterior y el motivo, y deja el estado en `reprogramada`; `AgendaService` reconstruye cada cambio como «de → a» para la línea de tiempo.
+- **`?nueva=1`:** el formulario se abre desde la URL (acceso desde el detalle del inmueble) y los parámetros se quitan al cerrarlo; limpiarlos al abrir lanzaba una navegación sobre la transición de vista aún en curso (`AbortError` de View Transitions).
+- **Accesos directos:** detalle del inmueble («Ver historial completo» e «Historial de visitas»), lista de clientes (icono de historial) y ficha del cliente en mantenimiento («Historial de visitas» con el número de visitas).
+
+### 6.3 Reactividad del dashboard
+Cada operación (`programar`, `reprogramar`, `cancelar`, `marcarRealizada`) sustituye la visita en la lista del `VisitasStore` por la respuesta del backend. `AgendaService.resumen` es un `computed()` sobre esa lista, y lo leen los KPI «Visitas próximas» y «Visitas registradas» del dashboard y la cabecera de `/visitas`: cambian al instante, sin recargar. Verificado E2E (Edge headless): programar → 15→16 registradas y 7→8 próximas; reprogramar + cancelar + marcar realizada → próximas vuelve a 7 y desaparece «por cerrar».
+
+## 7. Pendiente de documentar (fases siguientes)
 Componentes, listas tipadas y stores, servicios del frontend, persistencia local (localStorage), endpoints completos, decisiones de UI (glass, paleta, tipografía) y justificación de clases y colecciones.

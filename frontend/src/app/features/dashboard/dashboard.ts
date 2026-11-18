@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { AgendaService } from '../../core/state/agenda.service';
 import { DatosService } from '../../core/state/datos.service';
 import { EnConstruccion } from '../../shared/ui/en-construccion/en-construccion';
 import { Icon, type NombreIcono } from '../../shared/ui/icon/icon';
@@ -50,6 +51,7 @@ interface Kpi {
 })
 export class Dashboard {
   protected readonly datos = inject(DatosService);
+  private readonly agenda = inject(AgendaService);
 
   /** Definiciones inequívocas acordadas (ver INFORME_TECNICO §2.6). */
   protected readonly kpis = computed<Kpi[]>(() => {
@@ -59,11 +61,25 @@ export class Dashboard {
     const enAlquiler = inm.filter((i) => i.modalidad !== 'venta');
     const dispVenta = disponibles.filter((i) => i.modalidad !== 'alquiler').length;
     const dispAlquiler = disponibles.filter((i) => i.modalidad !== 'venta').length;
+    // Visitas: mismo computed que la cabecera de /visitas → cambia al instante al programar, reprogramar, cancelar o cerrar.
+    const v = this.agenda.resumen();
     return [
       { etiqueta: 'Total inmuebles', valor: inm.length, detalle: `${this.datos.oficinas.total()} oficinas`, icono: 'building' },
       { etiqueta: 'Disponibles', valor: disponibles.length, detalle: `${inm.length - disponibles.length} no disponibles`, icono: 'check-circle' },
       { etiqueta: 'Disponibles en venta', valor: dispVenta, detalle: `de ${enVenta.length} en venta (incl. ambas)`, icono: 'key' },
       { etiqueta: 'Disponibles en alquiler', valor: dispAlquiler, detalle: `de ${enAlquiler.length} en alquiler (incl. ambas)`, icono: 'calendar' },
+      {
+        etiqueta: 'Visitas próximas',
+        valor: v.proximas,
+        detalle: `${v.porEstado.programada + v.porEstado.reprogramada} activas${v.porCerrar ? ` · ${v.porCerrar} por cerrar` : ''}`,
+        icono: 'calendar-clock',
+      },
+      {
+        etiqueta: 'Visitas registradas',
+        valor: v.total,
+        detalle: `${v.porEstado.realizada} realizadas · ${v.porEstado.cancelada} canceladas`,
+        icono: 'calendar-check',
+      },
     ];
   });
 }
