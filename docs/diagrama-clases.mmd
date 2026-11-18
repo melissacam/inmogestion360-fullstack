@@ -1,0 +1,218 @@
+%% InmoGestión 360 — Diagrama de clases del dominio (RF-01)
+%% Herencia: discriminators de Mongoose sobre la colección "inmuebles" (clave: tipo)
+%% Composición: Precio, Imagen, Preferencias y CambioVisita viven embebidos (sin colección propia)
+classDiagram
+  direction LR
+
+  class Oficina {
+    +ObjectId _id
+    +string codigo «único, OF-XXX»
+    +string nombre
+    +string ciudad
+    +string canton
+    +string direccion
+    +string telefono
+    +string email
+    +string responsable
+    +Date createdAt
+    +Date updatedAt
+  }
+
+  class Propietario {
+    +ObjectId _id
+    +string cedula «único, 10 dígitos»
+    +string nombres
+    +string apellidos
+    +string telefono
+    +string email
+    +string direccion
+    +Date createdAt
+    +Date updatedAt
+  }
+
+  class Cliente {
+    +ObjectId _id
+    +string cedula «único, 10 dígitos»
+    +string nombres
+    +string apellidos
+    +string telefono
+    +string email
+    +Preferencias preferencias «opcional»
+    +Date createdAt
+    +Date updatedAt
+  }
+
+  class Preferencias {
+    <<value object>>
+    +TipoInmueble[] tipos
+    +string[] ciudades
+    +Modalidad modalidad «opcional»
+    +number presupuestoMax «opcional»
+    +string notas
+  }
+
+  class Inmueble {
+    <<abstract>>
+    +ObjectId _id
+    +string referencia «único, INM-XXX-000»
+    +TipoInmueble tipo «discriminador»
+    +number superficie «m², > 0»
+    +string direccion
+    +string ciudad
+    +string canton
+    +string zona
+    +string descripcion
+    +EstadoInmueble estado
+    +Modalidad modalidad
+    +Precio precio
+    +string imagenPrincipal
+    +Imagen[] galeria
+    +ObjectId propietarioId
+    +ObjectId oficinaResponsableId
+    +ObjectId oficinaLlavesId «opcional»
+    +Date createdAt
+    +Date updatedAt
+  }
+
+  class Casa {
+    +int habitaciones «≥ 1»
+    +int banos «≥ 1»
+    +int plantas «≥ 1»
+    +boolean garaje
+    +boolean patio
+  }
+
+  class Departamento {
+    +int piso «≥ 0»
+    +int habitaciones «≥ 1»
+    +int banos «≥ 1»
+    +boolean ascensor
+    +number alicuota «≥ 0»
+  }
+
+  class Villa {
+    +number superficieParcela «m², > 0»
+    +string urbanizacion
+    +int habitaciones «≥ 1»
+    +int banos «≥ 1»
+    +int cocinas «≥ 1»
+    +EquipamientoVilla[] equipamiento
+  }
+
+  class LocalComercial {
+    +int numeroAccesos «≥ 1»
+    +Acondicionamiento acondicionamiento
+    +boolean vitrina
+    +int banos «≥ 0»
+  }
+
+  class EspacioOficina {
+    +int puestosTrabajo «≥ 1»
+    +int salasReunion «≥ 0»
+    +int parqueaderos «≥ 0»
+    +boolean amoblada
+  }
+
+  class Precio {
+    <<value object>>
+    +number venta «opcional, > 0»
+    +number alquilerMensual «opcional, > 0»
+    +string moneda = "USD"
+  }
+
+  class Imagen {
+    <<value object>>
+    +string url
+    +string descripcion
+    +int orden
+  }
+
+  class Visita {
+    +ObjectId _id
+    +ObjectId inmuebleId
+    +ObjectId clienteId
+    +string fecha «YYYY-MM-DD»
+    +string hora «HH:mm, franjas de 30 min»
+    +EstadoVisita estado
+    +string comentario
+    +int calificacion «1–5, opcional»
+    +string motivoCancelacion
+    +CambioVisita[] historialCambios
+    +boolean inmuebleEliminado
+    +InmuebleSnapshot inmuebleSnapshot «opcional»
+    +Date createdAt
+    +Date updatedAt
+  }
+
+  class CambioVisita {
+    <<value object>>
+    +Date fecha
+    +AccionHistorial accion
+    +string detalle
+    +object anterior «fecha, hora, estado»
+  }
+
+  class InmuebleSnapshot {
+    <<value object>>
+    +string referencia
+    +TipoInmueble tipo
+    +string direccion
+    +string ciudad
+  }
+
+  class TipoInmueble {
+    <<enumeration>>
+    casa
+    departamento
+    villa
+    local
+    oficina
+  }
+  class EstadoInmueble {
+    <<enumeration>>
+    disponible
+    reservado
+    vendido
+    alquilado
+    inactivo
+  }
+  class Modalidad {
+    <<enumeration>>
+    venta
+    alquiler
+    ambas
+  }
+  class EstadoVisita {
+    <<enumeration>>
+    programada
+    reprogramada
+    realizada
+    cancelada
+  }
+
+  %% Herencia (discriminators)
+  Inmueble <|-- Casa
+  Inmueble <|-- Departamento
+  Inmueble <|-- Villa
+  Inmueble <|-- LocalComercial
+  Inmueble <|-- EspacioOficina
+
+  %% Composición (documentos embebidos)
+  Inmueble "1" *-- "1" Precio : precio
+  Inmueble "1" *-- "0..*" Imagen : galeria
+  Cliente "1" *-- "0..1" Preferencias : preferencias
+  Visita "1" *-- "0..*" CambioVisita : historialCambios
+  Visita "1" *-- "0..1" InmuebleSnapshot : inmuebleSnapshot
+
+  %% Asociaciones (referencias por ObjectId)
+  Propietario "1" --> "1..*" Inmueble : posee
+  Oficina "1" --> "0..*" Inmueble : es responsable de
+  Oficina "0..1" --> "0..*" Inmueble : custodia llaves de
+  Inmueble "1" --> "0..*" Visita : recibe
+  Cliente "1" --> "0..*" Visita : realiza
+
+  %% Uso de enumeraciones
+  Inmueble ..> TipoInmueble
+  Inmueble ..> EstadoInmueble
+  Inmueble ..> Modalidad
+  Visita ..> EstadoVisita

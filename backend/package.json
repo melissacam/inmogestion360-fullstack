@@ -9,7 +9,9 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "seed": "tsx src/scripts/seed.ts",
-    "check:db": "tsx src/scripts/check-db.ts"
+    "check:db": "tsx src/scripts/check-db.ts",
+    "verify:images": "tsx src/scripts/verify-images.ts",
+    "test:smoke": "bash scripts/smoke-test.sh"
   },
   "dependencies": {
     "cors": "2.8.6",
