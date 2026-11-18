@@ -35,12 +35,12 @@ export const routes: Routes = [
   {
     path: 'reportes',
     title: 'Reportes',
-    loadComponent: () => import('./features/provisionales').then((m) => m.ReportesPage),
+    loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),
   },
   {
     path: 'reportes/ficha/:id',
     title: 'Ficha del inmueble',
-    loadComponent: () => import('./features/provisionales').then((m) => m.FichaPage),
+    loadComponent: () => import('./features/reportes/ficha').then((m) => m.Ficha),
   },
   {
     path: '**',

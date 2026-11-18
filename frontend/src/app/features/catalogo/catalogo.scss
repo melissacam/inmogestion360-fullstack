@@ -71,3 +71,20 @@
 .cat-vacio {
   padding: 0;
 }
+
+// Filtro «Solo favoritos»
+.cat-fav {
+  cursor: pointer;
+  min-height: 40px;
+  app-icon {
+    width: 15px;
+    height: 15px;
+  }
+  &[aria-pressed='true'] {
+    background: var(--c-danger-bg);
+    color: var(--c-danger-text);
+    app-icon {
+      fill: currentColor;
+    }
+  }
+}

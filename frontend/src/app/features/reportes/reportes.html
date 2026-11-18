@@ -1,0 +1,208 @@
+<div class="page">
+  <app-page-header class="no-print" eyebrow="Informes" titulo="Reportes" subtitulo="Ficha imprimible de cada inmueble y resumen filtrable de la cartera, con totales y exportación a CSV y JSON." />
+
+  <!-- Ficha imprimible -->
+  <section class="rp-ficha card no-print" aria-labelledby="rp-ficha-t">
+    <div class="rp-ficha__txt">
+      <span class="rp-ficha__icon"><app-icon name="file-text" /></span>
+      <div>
+        <h2 id="rp-ficha-t">Ficha imprimible</h2>
+        <p class="muted">Datos, precios, características, propietario, oficinas, imágenes y visitas en hasta 2 hojas A4.</p>
+      </div>
+    </div>
+    <form class="rp-ficha__form" (submit)="$event.preventDefault(); abrirFicha()">
+      <div class="field">
+        <label class="field__label" for="rp-inmueble">Inmueble</label>
+        <app-combo-busqueda inputId="rp-inmueble" [formControl]="selectorFicha" [opciones]="opcionesInmuebles()" etiqueta="Inmuebles" placeholder="Referencia, dirección o ciudad…" />
+      </div>
+      <button type="submit" class="btn btn--primary" [disabled]="!selectorFicha.value"><app-icon name="printer" /> Abrir ficha</button>
+    </form>
+  </section>
+
+  <!-- Encabezado que sólo aparece en papel -->
+  <header class="rp-impreso">
+    <div>
+      <strong>InmoGestión 360</strong>
+      <span>Resumen de inmuebles</span>
+    </div>
+    <span>Generado el {{ ahora() | date: "d 'de' MMMM 'de' y, HH:mm" }}</span>
+  </header>
+
+  <section class="rp-resumen" aria-labelledby="rp-resumen-t">
+    <div class="rp-resumen__head">
+      <h2 id="rp-resumen-t">Resumen de inmuebles</h2>
+      <p class="rp-criterios">
+        <strong>Criterios:</strong> {{ store.descripcion() }}
+      </p>
+    </div>
+
+    <div class="rp-layout">
+      <details class="rp-filtros glass no-print" [open]="!viewport.movil()">
+        <summary>
+          <app-icon name="filter" /> Filtros
+          <span class="rp-badge num" [class.is-on]="store.activos().length">{{ store.activos().length }}</span>
+        </summary>
+        @if (hayFiltrosEnConsultas()) {
+          <button type="button" class="btn btn--sm rp-traer" (click)="usarFiltrosDeConsultas()"><app-icon name="arrow-right-left" /> Usar los filtros de Consultas</button>
+        }
+        <app-panel-filtros />
+      </details>
+
+      <div class="rp-main">
+        <div class="rp-barra glass no-print">
+          <label class="rp-control">
+            <span>Agrupar</span>
+            <select id="rp-agrupar" class="select" (change)="agrupacion.set($any($event.target).value)">
+              @for (a of agrupaciones; track a.valor) {
+                <option [value]="a.valor" [selected]="a.valor === agrupacion()">{{ a.texto }}</option>
+              }
+            </select>
+          </label>
+          <label class="rp-control">
+            <span>Ordenar</span>
+            <select id="rp-orden" class="select" (change)="ordenar($any($event.target).value)">
+              @for (o of opcionesOrden; track o.clave) {
+                <option [value]="o.clave" [selected]="o.clave === claveOrden()">{{ o.texto }}</option>
+              }
+            </select>
+          </label>
+          <span class="rp-barra__spacer"></span>
+          <button type="button" class="btn btn--sm" (click)="exportarCsv()" [disabled]="!filas().length"><app-icon name="download" /> CSV</button>
+          <button type="button" class="btn btn--sm" (click)="exportarJson()" [disabled]="!filas().length"><app-icon name="download" /> JSON</button>
+          <button type="button" class="btn btn--sm btn--primary" (click)="imprimir()" [disabled]="!filas().length"><app-icon name="printer" /> Imprimir</button>
+        </div>
+
+        <!-- Totales -->
+        <dl class="rp-totales" aria-label="Totales del resumen">
+          <div>
+            <dt>Inmuebles</dt>
+            <dd class="num">{{ totales().cantidad }} <small>de {{ datos.inmuebles.total() }}</small></dd>
+          </div>
+          <div>
+            <dt>Suma precios de venta</dt>
+            <dd class="num">{{ totales().sumaVenta | currency: 'USD' : 'symbol' : '1.0-0' }}</dd>
+          </div>
+          <div>
+            <dt>Precio de venta promedio</dt>
+            <dd class="num">{{ totales().promedioVenta !== null ? (totales().promedioVenta | currency: 'USD' : 'symbol' : '1.0-0') : '—' }} <small>({{ totales().conVenta }})</small></dd>
+          </div>
+          <div>
+            <dt>Canon promedio</dt>
+            <dd class="num">{{ totales().promedioCanon !== null ? (totales().promedioCanon | currency: 'USD' : 'symbol' : '1.0-0') : '—' }} <small>({{ totales().conCanon }})</small></dd>
+          </div>
+          <div>
+            <dt>Superficie total</dt>
+            <dd class="num">{{ totales().superficieTotal | number: '1.0-0' }} m²</dd>
+          </div>
+        </dl>
+
+        @if (!datos.inmuebles.cargado()) {
+          <div class="skeleton" style="height: 320px" aria-busy="true" aria-label="Cargando resumen"></div>
+        } @else if (!filas().length) {
+          <div class="card">
+            <app-empty-state icono="filter" titulo="Ningún inmueble cumple los filtros" mensaje="Quita algún filtro para ver el resumen.">
+              <button type="button" class="btn btn--primary" (click)="store.limpiar()"><app-icon name="x" /> Limpiar filtros</button>
+            </app-empty-state>
+          </div>
+        } @else {
+          <div class="rp-tabla-wrap">
+            <table class="rp-tabla">
+              <caption class="sr-only">Resumen de {{ totales().cantidad }} inmuebles{{ grupos() ? ', agrupado ' + (agrupacion() === 'ciudad' ? 'por ciudad' : 'por tipo') : '' }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Referencia</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Ciudad</th>
+                  <th scope="col">Modalidad</th>
+                  <th scope="col" class="num">Venta</th>
+                  <th scope="col" class="num">Canon</th>
+                  <th scope="col" class="num">Superficie</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Oficina</th>
+                </tr>
+              </thead>
+
+              @if (grupos(); as gs) {
+                @for (g of gs; track g.clave) {
+                  <tbody class="rp-grupo">
+                    <tr class="rp-grupo__titulo">
+                      <th scope="rowgroup" colspan="9">{{ g.clave }} <span class="num">· {{ g.totales.cantidad }} {{ g.totales.cantidad === 1 ? 'inmueble' : 'inmuebles' }}</span></th>
+                    </tr>
+                    @for (f of g.filas; track f.id) {
+                      <ng-container *ngTemplateOutlet="fila; context: { $implicit: f }" />
+                    }
+                    <tr class="rp-subtotal">
+                      <th scope="row" colspan="4">Subtotal {{ g.clave }}</th>
+                      <td class="num">
+                        @if (g.totales.conVenta) {
+                          {{ g.totales.sumaVenta | currency: 'USD' : 'symbol' : '1.0-0' }}
+                          <small>prom. {{ g.totales.promedioVenta | currency: 'USD' : 'symbol' : '1.0-0' }}</small>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="num">
+                        @if (g.totales.promedioCanon !== null) {
+                          <small>prom.</small> {{ g.totales.promedioCanon | currency: 'USD' : 'symbol' : '1.0-0' }}
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="num">{{ g.totales.superficieTotal | number: '1.0-0' }} m²</td>
+                      <td colspan="2"></td>
+                    </tr>
+                  </tbody>
+                }
+              } @else {
+                <tbody>
+                  @for (f of filas(); track f.id) {
+                    <ng-container *ngTemplateOutlet="fila; context: { $implicit: f }" />
+                  }
+                </tbody>
+              }
+
+              <tfoot>
+                <tr class="rp-total">
+                  <th scope="row" colspan="4">Total · {{ totales().cantidad }} {{ totales().cantidad === 1 ? 'inmueble' : 'inmuebles' }}</th>
+                  <td class="num">
+                    @if (totales().conVenta) {
+                      {{ totales().sumaVenta | currency: 'USD' : 'symbol' : '1.0-0' }}
+                      <small>prom. {{ totales().promedioVenta | currency: 'USD' : 'symbol' : '1.0-0' }}</small>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="num">
+                    @if (totales().promedioCanon !== null) {
+                      <small>prom.</small> {{ totales().promedioCanon | currency: 'USD' : 'symbol' : '1.0-0' }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="num">{{ totales().superficieTotal | number: '1.0-0' }} m²</td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+</div>
+
+<ng-template #fila let-f>
+  <tr>
+    <th scope="row" class="rp-ref">
+      <a class="link" [routerLink]="['/reportes/ficha', f.id]" [attr.aria-label]="'Ficha de ' + f.referencia">{{ f.referencia }}</a>
+    </th>
+    <td>{{ f.tipoTexto }}</td>
+    <td>{{ f.ciudad }}</td>
+    <td>{{ f.modalidadTexto }}</td>
+    <td class="num">{{ f.precioVenta !== null ? (f.precioVenta | currency: 'USD' : 'symbol' : '1.0-0') : '—' }}</td>
+    <td class="num">{{ f.canon !== null ? (f.canon | currency: 'USD' : 'symbol' : '1.0-0') : '—' }}</td>
+    <td class="num">{{ f.superficie | number: '1.0-0' }} m²</td>
+    <td>{{ f.estadoTexto }}</td>
+    <td class="rp-oficina">{{ f.oficina }}</td>
+  </tr>
+</ng-template>

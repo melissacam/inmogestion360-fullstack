@@ -10,6 +10,9 @@
       placeholder="Referencia, dirección, ciudad, zona, descripción…"
     />
 
+    <button type="button" class="chip cat-fav" [attr.aria-pressed]="cat.soloFavoritos()" (click)="cat.fijarSoloFavoritos(!cat.soloFavoritos())">
+      <app-icon name="heart" />Solo favoritos <span class="num">({{ cat.totalFavoritos() }})</span>
+    </button>
     <app-orden-vista
       selectId="orden-catalogo"
       [orden]="cat.orden()"
@@ -23,8 +26,11 @@
     @if (estadoCarga() === 'listo') {
       <p>
         <strong class="num">{{ cat.total() }}</strong> {{ cat.total() === 1 ? 'resultado' : 'resultados' }}
-        @if (cat.filtrando()) {
+        @if (cat.busqueda().trim()) {
           para «{{ cat.busqueda() }}»
+        }
+        @if (cat.soloFavoritos()) {
+          · solo favoritos
         }
       </p>
       @if (avisoOrden()) {
@@ -56,9 +62,13 @@
     @default {
       @if (!cat.total()) {
         <div class="card cat-vacio">
-          @if (datos.inmuebles.total()) {
+          @if (cat.soloFavoritos() && !cat.totalFavoritos()) {
+            <app-empty-state icono="heart" titulo="Aún no tienes favoritos" mensaje="Marca inmuebles con el corazón de cada tarjeta para encontrarlos aquí rápidamente.">
+              <button type="button" class="btn" (click)="cat.fijarSoloFavoritos(false)">Ver todo el catálogo</button>
+            </app-empty-state>
+          } @else if (datos.inmuebles.total()) {
             <app-empty-state titulo="No encontramos inmuebles" [mensaje]="'Ningún inmueble coincide con «' + cat.busqueda() + '». Prueba con otra referencia, ciudad o zona.'">
-              <button type="button" class="btn" (click)="cat.buscar('')"><app-icon name="x" /> Limpiar búsqueda</button>
+              <button type="button" class="btn" (click)="cat.buscar(''); cat.fijarSoloFavoritos(false)"><app-icon name="x" /> Limpiar filtros</button>
             </app-empty-state>
           } @else {
             <app-empty-state icono="home" titulo="El catálogo está vacío" mensaje="Registra el primer inmueble desde Mantenimiento.">

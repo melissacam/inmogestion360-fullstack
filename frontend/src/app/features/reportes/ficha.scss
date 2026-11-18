@@ -1,0 +1,376 @@
+@use 'mixins' as *;
+
+// En pantalla la ficha se ve como una hoja A4 (vista previa); en papel ocupa la página.
+.fi-page {
+  max-width: calc(210mm + 2 * var(--s-6));
+}
+
+.fi-barra {
+  @include glass(var(--r-pill), true);
+  position: sticky;
+  top: calc(var(--nav-h) + var(--s-6));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2);
+  margin-bottom: var(--s-5);
+  .fi-barra__nota {
+    flex: 1;
+    text-align: center;
+    font-size: var(--fs-sm);
+  }
+  @include mobile {
+    position: static;
+    border-radius: var(--r-lg);
+    .fi-barra__nota {
+      display: none;
+    }
+    .btn {
+      flex: 1;
+    }
+  }
+}
+
+.fi-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 5mm;
+  width: 100%;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 12mm;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--c-text);
+  font-size: 10.5pt;
+  @include mobile {
+    padding: var(--s-4);
+  }
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2.5mm;
+  font-size: 10.5pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--c-text-2);
+  app-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// ── Encabezado ──
+.fi-cab {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding-bottom: 3mm;
+  border-bottom: 2px solid var(--c-text);
+}
+.fi-marca {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  strong {
+    display: block;
+    font-size: 13pt;
+    letter-spacing: -0.01em;
+  }
+  span {
+    display: block;
+    font-size: 8.5pt;
+    color: var(--c-text-2);
+  }
+}
+.fi-marca__logo {
+  display: grid;
+  place-items: center;
+  width: 9mm;
+  height: 9mm;
+  border-radius: 2.5mm;
+  border: 1.5px solid var(--c-text);
+  app-icon {
+    width: 5mm;
+    height: 5mm;
+  }
+}
+.fi-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  font-size: 8.5pt;
+  color: var(--c-text-2);
+}
+.fi-meta__ref {
+  font-size: 13pt;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+// ── Título ──
+.fi-eyebrow {
+  font-size: 8.5pt;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+.fi-titulo h1 {
+  margin: 1mm 0;
+  font-size: 17pt;
+}
+.fi-ubic {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-text-2);
+  app-icon {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+// ── Columnas de datos ──
+.fi-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm 7mm;
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+.fi-sec {
+  min-width: 0;
+}
+.fi-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1mm 4mm;
+  margin: 0;
+  > div {
+    display: contents;
+  }
+  dt {
+    color: var(--c-text-2);
+  }
+  dd {
+    margin: 0;
+    font-weight: 560;
+    overflow-wrap: anywhere;
+  }
+}
+.fi-desc {
+  margin-top: 2.5mm;
+  font-size: 9.5pt;
+  line-height: 1.45;
+  color: var(--c-text-2);
+}
+.fi-precio {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4mm;
+  padding: 2mm 0;
+  border-bottom: 1px solid var(--c-border);
+  strong {
+    font-size: 15pt;
+  }
+  small {
+    font-size: 9pt;
+    font-weight: 500;
+    color: var(--c-text-2);
+  }
+}
+.fi-nota {
+  margin-top: 1.5mm;
+  font-size: 8.5pt;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--c-text-2);
+}
+.fi-equip {
+  margin-top: 2mm;
+  font-size: 9.5pt;
+}
+.fi-nombre {
+  margin-bottom: 1.5mm;
+  font-weight: 650;
+}
+
+// ── Oficinas (llaves destacadas) ──
+.fi-oficinas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+.fi-of {
+  padding: 3.5mm 4mm;
+  border-radius: 2.5mm;
+  border: 1px solid var(--c-border-strong);
+  font-size: 9.5pt;
+  p + p {
+    margin-top: 0.5mm;
+  }
+  &--llaves {
+    border: 2px solid var(--c-text);
+    h2 {
+      color: var(--c-text);
+    }
+  }
+}
+.fi-of__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 2mm !important;
+  font-weight: 650;
+  app-icon {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    margin-top: 2px;
+  }
+}
+
+// ── Imágenes: principal grande + galería en cuadrícula ──
+.fi-galeria {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 26mm;
+  gap: 2mm;
+  figure {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 2mm;
+    border: 1px solid var(--c-border);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @include mobile {
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 22vw;
+  }
+}
+.fi-galeria__principal {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.fi-galeria__mas {
+  position: absolute;
+  right: 1.5mm;
+  bottom: 1.5mm;
+  padding: 0.5mm 2mm;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 8pt;
+  font-weight: 650;
+}
+
+// ── Visitas ──
+// En pantallas estrechas la tabla se desplaza dentro de su contenedor (la página no desborda)
+.fi-tabla-wrap {
+  overflow-x: auto;
+}
+.fi-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  th,
+  td {
+    padding: 1.6mm 2mm;
+    border-bottom: 1px solid var(--c-border-strong);
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--c-text-2);
+    border-bottom: 1.5px solid var(--c-text);
+  }
+  td.num {
+    white-space: nowrap;
+  }
+  .badge {
+    font-size: 8pt;
+  }
+}
+.fi-tabla__obs {
+  span {
+    display: block;
+    color: var(--c-text-2);
+  }
+}
+.fi-estrellas {
+  letter-spacing: 1px;
+}
+.fi-fin {
+  padding-top: 2mm;
+  border-top: 1px solid var(--c-border);
+  font-size: 8pt;
+  color: var(--c-text-3);
+}
+
+// ── Papel ──
+@media print {
+  .fi-page {
+    max-width: none;
+  }
+  .fi-hoja {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    gap: 4.5mm;
+    font-size: 9.5pt;
+  }
+  // Las 2 columnas y la cuadrícula se mantienen en papel aunque la ventana sea estrecha
+  .fi-cols,
+  .fi-oficinas {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fi-galeria {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 26mm;
+  }
+  .fi-sec,
+  .fi-of,
+  .fi-galeria,
+  .fi-tabla tr {
+    break-inside: avoid;
+  }
+  // El título «Visitas» y su resumen no se quedan solos al pie de una página: la sección va
+  // entera a la siguiente si no cabe (si la tabla fuese más larga que una hoja, se parte entre filas).
+  .fi-visitas {
+    break-inside: avoid;
+  }
+  .fi-visitas .fi-nota {
+    break-after: avoid;
+  }
+  .fi-tabla-wrap {
+    overflow: visible;
+  }
+  .fi-of--llaves {
+    border-width: 2.5px;
+  }
+}

@@ -1,0 +1,102 @@
+// Impresión (RF-09): A4 limpio, SIEMPRE en tema claro, sin navegación, sin vidrio y sin fondos de color.
+// La ficha y el resumen añaden sus propias reglas de maquetación; aquí va lo común a toda la app.
+@use 'tokens' as t;
+
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+
+  @bottom-center {
+    content: 'InmoGestión 360 · página ' counter(page);
+    font-family: -apple-system, 'Segoe UI', 'Inter Variable', system-ui, sans-serif;
+    font-size: 8.5pt;
+    color: #6e6e73;
+  }
+}
+
+@media print {
+  // Tema claro aunque esté activo el modo oscuro (data-theme="dark" o preferencia del sistema).
+  // `:root:root:root` supera la especificidad de `:root[data-theme='dark']` y `:root:not([data-theme='light'])`.
+  :root:root:root {
+    @include t.light-theme;
+    --glass-blur: 0px;
+    --glass-saturate: 100%;
+    --glass-sheen-opacity: 0;
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #1d1d1f !important;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  // Fuera: navegación, fondo con manchas, avisos, diálogos y todo lo marcado como .no-print
+  .app-bg,
+  app-navbar,
+  app-tab-bar,
+  app-toast-container,
+  app-confirm-dialog,
+  .skip-link,
+  .offline,
+  .no-print {
+    display: none !important;
+  }
+
+  .contenido,
+  .page {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  // Sin efectos glass, sombras, animaciones ni fondos de color
+  *,
+  *::before,
+  *::after {
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .glass::before,
+  .glass-strong::before {
+    display: none !important;
+  }
+  .badge {
+    border: 1px solid currentColor;
+    &::before {
+      display: none;
+    }
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  // Nada se corta entre páginas
+  img,
+  svg,
+  figure,
+  table,
+  tr,
+  .bloque-impresion {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  thead {
+    display: table-header-group; // si una tabla larga sí debe partirse, la cabecera se repite
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}

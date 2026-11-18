@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Inmueble } from '../models';
+import { FavoritosService } from '../services/favoritos.service';
 import { PreferenciasService, type PreferenciasUI, type VistaCatalogo } from '../services/preferencias.service';
 import { InmueblesStore } from './stores';
 
@@ -76,12 +77,15 @@ export function sinValorDeOrden(i: Inmueble, orden: Orden): boolean {
 export class CatalogoStore {
   private readonly inmuebles = inject(InmueblesStore);
   private readonly preferencias = inject(PreferenciasService);
+  private readonly favoritos = inject(FavoritosService);
 
   private readonly _busqueda = signal('');
   private readonly _orden = signal<Orden>(ORDEN_POR_DEFECTO);
   private readonly _pagina = signal(1);
+  private readonly _soloFavoritos = signal(false);
 
   readonly busqueda = this._busqueda.asReadonly();
+  readonly soloFavoritos = this._soloFavoritos.asReadonly();
   readonly orden = this._orden.asReadonly();
   readonly vista = computed<VistaCatalogo>(() => (this.preferencias.prefs().vistaCatalogo === 'tabla' ? 'tabla' : 'tarjetas'));
   /** Un valor guardado inválido (editado a mano) cae al de por defecto. */
@@ -90,7 +94,13 @@ export class CatalogoStore {
     return TAMANOS_PAGINA.includes(t) ? t : 12;
   });
 
-  readonly resultados = computed(() => ordenarInmuebles(this.inmuebles.filtrarPorTexto(this._busqueda()), this._orden()));
+  readonly resultados = computed(() => {
+    const porTexto = this.inmuebles.filtrarPorTexto(this._busqueda());
+    const lista = this._soloFavoritos() ? porTexto.filter((i) => this.favoritos.es(i._id)) : porTexto;
+    return ordenarInmuebles(lista, this._orden());
+  });
+  /** Favoritos que siguen existiendo (un favorito puede referirse a un inmueble ya eliminado). */
+  readonly totalFavoritos = computed(() => this.inmuebles.items().filter((i) => this.favoritos.es(i._id)).length);
   readonly total = computed(() => this.resultados().length);
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / this.tamanoPagina())));
   /** Si la lista encoge (bajas, búsqueda) la página nunca queda fuera de rango. */
@@ -103,7 +113,7 @@ export class CatalogoStore {
     const desde = this.total() ? (this.pagina() - 1) * this.tamanoPagina() + 1 : 0;
     return { desde, hasta: Math.min(desde + this.tamanoPagina() - 1, this.total()) };
   });
-  readonly filtrando = computed(() => this._busqueda().trim() !== '');
+  readonly filtrando = computed(() => this._busqueda().trim() !== '' || this._soloFavoritos());
   /** Cuántos resultados carecen del precio por el que se ordena (se muestran al final). */
   readonly sinPrecioDeOrden = computed(() => this.resultados().filter((i) => sinValorDeOrden(i, this._orden())).length);
 
@@ -144,7 +154,14 @@ export class CatalogoStore {
     this.preferencias.actualizar({ vistaCatalogo: vista });
   }
 
+  /** Filtro «Solo favoritos» (también desde la navbar: /catalogo?favoritos=1). */
+  fijarSoloFavoritos(activo: boolean): void {
+    this._soloFavoritos.set(activo);
+    this._pagina.set(1);
+  }
+
   limpiar(): void {
+    this._soloFavoritos.set(false);
     this._busqueda.set('');
     this._orden.set(ORDEN_POR_DEFECTO);
     this._pagina.set(1);

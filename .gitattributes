@@ -1,3 +1,6 @@
 # Normaliza finales de línea; los scripts de shell siempre en LF (bash falla con CRLF)
 * text=auto
 *.sh text eol=lf
+# Ejemplos generados: se guardan tal cual (el CSV conserva BOM y CRLF para Excel)
+*.csv -text
+*.pdf binary

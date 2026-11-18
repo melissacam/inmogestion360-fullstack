@@ -185,9 +185,21 @@ const ESCENAS = [
     },
   },
 
-  // Fases siguientes (reportes): se fotografían tal como estén
-  { nombre: 'reportes', ruta: '/reportes', anchos: ['escritorio'] },
-  { nombre: 'ficha', ruta: async () => `/reportes/ficha/${await idDe('INM-MCH-002')}`, anchos: ['escritorio'] },
+  // Reportes y extras (Fase 8)
+  { nombre: 'reportes', ruta: '/reportes', anchos: ['escritorio', 'movil'] },
+  { nombre: 'reportes-resumen-agrupado', ruta: '/reportes?ciudad=Machala&agrupar=tipo', anchos: ['escritorio'] },
+  { nombre: 'ficha', ruta: async () => `/reportes/ficha/${await idDe('INM-MCH-002')}`, anchos: ['escritorio', 'movil'] },
+  { nombre: 'ficha-oscuro', ruta: async () => `/reportes/ficha/${await idDe('INM-MCH-002')}`, anchos: ['escritorio'], tema: 'dark' },
+  { nombre: 'ficha-no-encontrada', ruta: '/reportes/ficha/000000000000000000000000', anchos: ['escritorio'] },
+  {
+    nombre: 'catalogo-favoritos',
+    ruta: '/catalogo',
+    anchos: ['escritorio'],
+    preparar: async (p) => {
+      for (const ref of ['INM-MCH-001', 'INM-GYE-001']) await p.getByRole('button', { name: `Añadir a favoritos: ${ref}` }).click();
+      await p.getByRole('button', { name: /Solo favoritos/ }).click();
+    },
+  },
 
   // Estados especiales
   { nombre: '404', ruta: '/ruta-que-no-existe', anchos: ['escritorio', 'movil'] },

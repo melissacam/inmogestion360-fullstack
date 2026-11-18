@@ -11,6 +11,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FavoritosService } from '../../../core/services/favoritos.service';
 import { DatosService } from '../../../core/state/datos.service';
 import { Icon } from '../../ui/icon/icon';
 import { Brand } from '../brand';
@@ -34,6 +35,7 @@ export class Navbar {
   protected readonly items = NAVEGACION;
   protected readonly activo = indiceNavActivo();
   protected readonly datos = inject(DatosService);
+  protected readonly favoritos = inject(FavoritosService);
 
   private readonly enlaces = viewChildren<ElementRef<HTMLAnchorElement>>('enlace');
   private readonly indicador = viewChild<ElementRef<HTMLLIElement>>('indicador');

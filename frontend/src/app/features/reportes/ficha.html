@@ -1,0 +1,215 @@
+<div class="page fi-page">
+  <div class="fi-barra no-print">
+    <button type="button" class="btn" (click)="volver()"><app-icon name="arrow-left" /> Volver</button>
+    <span class="fi-barra__nota muted">Vista previa de impresión · A4</span>
+    <button type="button" class="btn btn--primary" (click)="imprimir()" [disabled]="carga().estado !== 'ok'"><app-icon name="printer" /> Imprimir / Guardar PDF</button>
+  </div>
+
+  @switch (carga().estado) {
+    @case ('cargando') {
+      <div class="fi-hoja" aria-busy="true" aria-label="Cargando ficha">
+        <div class="skeleton" style="height: 28px; width: 40%"></div>
+        <div class="skeleton" style="height: 40px; width: 75%; margin-top: 16px"></div>
+        <div class="skeleton" style="height: 220px; margin-top: 24px"></div>
+      </div>
+    }
+    @case ('no-encontrado') {
+      <div class="card">
+        <app-empty-state icono="file-text" titulo="Inmueble no encontrado" [mensaje]="'No existe ningún inmueble con el identificador «' + id() + '». Puede haberse eliminado o el enlace es incorrecto.'">
+          <a class="btn btn--primary" routerLink="/reportes"><app-icon name="arrow-left" /> Ir a Reportes</a>
+        </app-empty-state>
+      </div>
+    }
+    @case ('error') {
+      <div class="card">
+        <app-empty-state icono="wifi-off" titulo="No se pudo generar la ficha" [mensaje]="$any(carga()).mensaje">
+          <button type="button" class="btn btn--primary" (click)="reintentar()"><app-icon name="refresh" /> Reintentar</button>
+        </app-empty-state>
+      </div>
+    }
+    @default {
+      @let f = ficha()!;
+      @let i = f.inmueble;
+      <article class="fi-hoja" aria-labelledby="fi-titulo">
+        <!-- Encabezado: agencia, referencia y fecha de generación -->
+        <header class="fi-cab bloque-impresion">
+          <div class="fi-marca">
+            <span class="fi-marca__logo" aria-hidden="true"><app-icon name="home" /></span>
+            <div>
+              <strong>InmoGestión 360</strong>
+              <span>Agencia inmobiliaria · Ficha técnica del inmueble</span>
+            </div>
+          </div>
+          <div class="fi-meta">
+            <span class="fi-meta__ref num">{{ i.referencia }}</span>
+            <span>Generada el {{ generada() | date: "d 'de' MMMM 'de' y, HH:mm" }}</span>
+          </div>
+        </header>
+
+        <section class="fi-titulo bloque-impresion">
+          <p class="fi-eyebrow">{{ etiquetaTipo[i.tipo] }} · {{ etiquetaEstado[i.estado] }} · {{ etiquetaModalidad[i.modalidad] }}</p>
+          <h1 id="fi-titulo">{{ i.direccion }}</h1>
+          <p class="fi-ubic"><app-icon name="map-pin" /> {{ i.zona }}, {{ i.ciudad }} · cantón {{ i.canton }}</p>
+        </section>
+
+        <div class="fi-cols">
+          <section class="fi-sec bloque-impresion" aria-labelledby="fi-datos">
+            <h2 id="fi-datos">Datos generales</h2>
+            <dl class="fi-dl">
+              <div><dt>Referencia</dt><dd class="num">{{ i.referencia }}</dd></div>
+              <div><dt>Tipo</dt><dd>{{ etiquetaTipo[i.tipo] }}</dd></div>
+              <div><dt>Estado</dt><dd>{{ etiquetaEstado[i.estado] }}</dd></div>
+              <div><dt>Modalidad</dt><dd>{{ etiquetaModalidad[i.modalidad] }}</dd></div>
+              <div><dt>Superficie</dt><dd class="num">{{ i.superficie | number: '1.0-0' }} m²</dd></div>
+              <div><dt>Ubicación</dt><dd>{{ i.zona }}, {{ i.ciudad }}</dd></div>
+            </dl>
+            @if (i.descripcion) {
+              <p class="fi-desc">{{ i.descripcion }}</p>
+            }
+          </section>
+
+          <section class="fi-sec fi-precios bloque-impresion" aria-labelledby="fi-precios">
+            <h2 id="fi-precios">Precios</h2>
+            @if (i.modalidad !== 'alquiler') {
+              <div class="fi-precio">
+                <span>Precio de venta</span>
+                <strong class="num">{{ i.precio.venta | currency: 'USD' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+            }
+            @if (i.modalidad !== 'venta') {
+              <div class="fi-precio">
+                <span>Canon de alquiler</span>
+                <strong class="num">{{ i.precio.alquilerMensual | currency: 'USD' : 'symbol' : '1.0-0' }}<small> /mes</small></strong>
+              </div>
+            }
+            <p class="fi-nota">Modalidad: {{ etiquetaModalidad[i.modalidad].toLowerCase() }}. Valores en USD.</p>
+          </section>
+
+          <section class="fi-sec bloque-impresion" aria-labelledby="fi-carac">
+            <h2 id="fi-carac">Características · {{ etiquetaTipo[i.tipo] }}</h2>
+            <dl class="fi-dl">
+              @for (c of caracteristicas(); track c.etiqueta) {
+                <div><dt>{{ c.etiqueta }}</dt><dd class="num">{{ c.valor }}</dd></div>
+              }
+            </dl>
+            @if (equipamiento().length) {
+              <p class="fi-equip"><strong>Equipamiento:</strong> {{ equipamiento().join(' · ') }}</p>
+            }
+          </section>
+
+          <section class="fi-sec bloque-impresion" aria-labelledby="fi-prop">
+            <h2 id="fi-prop">Propietario</h2>
+            @if (i.propietario; as p) {
+              <p class="fi-nombre">{{ p.nombres }} {{ p.apellidos }}</p>
+              <dl class="fi-dl fi-dl--contacto">
+                <div><dt>Cédula</dt><dd class="num">{{ p.cedula }}</dd></div>
+                <div><dt>Teléfono</dt><dd class="num">{{ p.telefono }}</dd></div>
+                <div><dt>Correo</dt><dd>{{ p.email }}</dd></div>
+                <div><dt>Dirección</dt><dd>{{ p.direccion }}</dd></div>
+              </dl>
+            } @else {
+              <p class="fi-nota">Propietario no disponible.</p>
+            }
+          </section>
+        </div>
+
+        <!-- Oficinas: la custodia de llaves va destacada -->
+        <section class="fi-oficinas bloque-impresion" aria-label="Oficinas">
+          <div class="fi-of">
+            <h2><app-icon name="building" /> Oficina responsable</h2>
+            @if (i.oficinaResponsable; as o) {
+              <p class="fi-nombre">{{ o.nombre }} <span class="num">({{ o.codigo }})</span></p>
+              <p>{{ o.direccion }}, {{ o.ciudad }}</p>
+              <p>Responsable: {{ o.responsable }}</p>
+              <p class="num">{{ o.telefono }} · {{ o.email }}</p>
+            }
+          </div>
+          <div class="fi-of fi-of--llaves">
+            <h2><app-icon name="key" /> Llaves del inmueble</h2>
+            @if (oficinaLlaves(); as o) {
+              <p class="fi-nombre">{{ o.nombre }} <span class="num">({{ o.codigo }})</span></p>
+              <p>{{ o.direccion }}, {{ o.ciudad }}</p>
+              <p class="num">{{ o.telefono }} · {{ o.email }}</p>
+            }
+            <p class="fi-of__aviso">
+              @if (llavesEnResponsable()) {
+                Las llaves están en la misma oficina responsable.
+              } @else {
+                <app-icon name="alert-triangle" /> Distinta de la oficina responsable: recoger las llaves aquí antes de la visita.
+              }
+            </p>
+          </div>
+        </section>
+
+        <!-- Imágenes: principal + galería en cuadrícula (placeholder si alguna falla) -->
+        <section class="fi-imgs bloque-impresion" aria-labelledby="fi-imgs-t">
+          <h2 id="fi-imgs-t">Imágenes <span class="fi-nota num">({{ imagenes().length }})</span></h2>
+          <div class="fi-galeria" [attr.data-n]="galeria().length">
+            @if (principal(); as img) {
+              <figure class="fi-galeria__principal">
+                <img [src]="img.url | imgAncho: 1200" [alt]="'Imagen principal de ' + i.referencia" width="1200" height="800" loading="eager" appImgFallback />
+              </figure>
+            }
+            @for (img of galeria(); track img.url; let ultima = $last) {
+              <figure>
+                <img [src]="img.url | imgAncho: 600" [alt]="img.descripcion || 'Imagen de la galería'" width="600" height="400" loading="eager" appImgFallback />
+                @if (ultima && ocultas()) {
+                  <figcaption class="fi-galeria__mas">+{{ ocultas() }} más</figcaption>
+                }
+              </figure>
+            }
+          </div>
+        </section>
+
+        <!-- Visitas -->
+        <section class="fi-visitas" aria-labelledby="fi-vis-t">
+          <h2 id="fi-vis-t">Visitas</h2>
+          @if (!f.visitas.length) {
+            <p class="fi-nota">Sin visitas registradas.</p>
+          } @else {
+            <p class="fi-nota">{{ resumenVisitas() }}. De la más reciente a la más antigua.</p>
+            <div class="fi-tabla-wrap">
+            <table class="fi-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Hora</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Observaciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of f.visitas; track v._id) {
+                  <tr>
+                    <td class="num">{{ fechaLocal(v.fecha) | date: 'dd/MM/y' }}</td>
+                    <td class="num">{{ v.hora }}</td>
+                    <td>{{ v.cliente ? v.cliente.nombres + ' ' + v.cliente.apellidos : 'Cliente eliminado' }}</td>
+                    <td><span class="badge" [class]="'badge--' + tonoEstadoVisita[v.estado]">{{ etiquetaEstadoVisita[v.estado] }}</span></td>
+                    <td class="fi-tabla__obs">
+                      @if (v.comentario) {
+                        “{{ v.comentario }}”
+                      }
+                      @if (v.motivoCancelacion) {
+                        <span>Motivo: {{ v.motivoCancelacion }}</span>
+                      }
+                      @if (v.calificacion) {
+                        <span class="fi-estrellas" [attr.aria-label]="'Calificación ' + v.calificacion + ' de 5'">{{ '★'.repeat(v.calificacion) }}{{ '☆'.repeat(5 - v.calificacion) }}</span>
+                      }
+                      @if (!v.comentario && !v.motivoCancelacion && !v.calificacion) {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </div>
+          }
+        </section>
+
+        <p class="fi-fin">Documento informativo generado por InmoGestión 360. Precios y disponibilidad sujetos a cambios.</p>
+      </article>
+    }
+  }
+</div>

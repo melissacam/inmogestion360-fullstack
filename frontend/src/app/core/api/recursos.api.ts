@@ -63,8 +63,11 @@ export class InmueblesApi extends CrudApi<Inmueble, InmuebleDatos> {
     return this.http.get<ApiRespuesta<InmuebleDetalle>>(`${this.url}/${id}`).pipe(map((r) => r.data));
   }
 
+  /** Sin toast: la ficha muestra «Inmueble no encontrado» o el error en la propia página. */
   ficha(id: string): Observable<FichaInmueble> {
-    return this.http.get<ApiRespuesta<FichaInmueble>>(`${this.url}/${id}/ficha`).pipe(map((r) => r.data));
+    return this.http
+      .get<ApiRespuesta<FichaInmueble>>(`${this.url}/${encodeURIComponent(id)}/ficha`, { context: new HttpContext().set(SIN_TOAST, true) })
+      .pipe(map((r) => r.data));
   }
 
   /** Para el validador asíncrono: sin toast (un fallo de red no debe molestar al escribir). */

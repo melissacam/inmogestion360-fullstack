@@ -28,6 +28,18 @@
         [attr.aria-label]="datos.soloLectura() ? 'Sin conexión con el servidor' : 'Conectado al servidor'"
         [title]="datos.soloLectura() ? 'Sin conexión: modo solo lectura' : 'Conectado a MongoDB Atlas'"
       ></span>
+      <a
+        class="icon-btn navbar__fav"
+        routerLink="/catalogo"
+        [queryParams]="{ favoritos: 1 }"
+        [attr.aria-label]="'Favoritos: ' + favoritos.total() + (favoritos.total() === 1 ? ' inmueble' : ' inmuebles') + '. Ver en el catálogo'"
+        [title]="'Favoritos (' + favoritos.total() + ')'"
+      >
+        <app-icon name="heart" [class.is-on]="favoritos.total() > 0" />
+        @if (favoritos.total()) {
+          <span class="navbar__fav-n num" aria-hidden="true">{{ favoritos.total() }}</span>
+        }
+      </a>
       <app-theme-toggle />
     </div>
   </nav>

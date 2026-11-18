@@ -232,5 +232,37 @@ Total inmuebles, Disponibles, Disponibles en venta, Disponibles en alquiler, Vis
 ### 8.5 Verificación E2E (Edge headless, sin capturas)
 Crear INM-PSJ-099 (casa en Pasaje) → editar su ciudad a Cuenca y su estado a «reservado» (el tipo es inmutable por la decisión de la Fase 1) → programar una visita → cancelarla → eliminar el inmueble. En cada paso, sin recargar, se comprueba el cambio en los KPI y en las tablas de los gráficos, y que el dashboard coincide con `/api/estadisticas` (35 valores). Además: cambio externo + «Actualizar» → mismo chart con más `update()`; cambio a modo oscuro → re-coloreado sin recrear; skeleton al cargar; 2/1 columnas; sin errores de consola. Al terminar se restaura la semilla.
 
-## 9. Pendiente de documentar (fases siguientes)
+## 9. Reportes y extras (Fase 8)
+
+### 9.1 Componentes y servicios
+| Pieza | Ubicación | Responsabilidad |
+|---|---|---|
+| `Ficha` | `/reportes/ficha/:id` | Ficha imprimible a partir de `GET /api/inmuebles/:id/ficha`; «Imprimir / Guardar PDF» (`window.print()`) y «Volver»; id inexistente o inválido → «Inmueble no encontrado» |
+| `Reportes` | `/reportes` | Selector de ficha + resumen filtrable con totales, subtotales por ciudad o tipo, impresión y exportación |
+| `PanelFiltros` (reutilizado) | `features/consultas` | El mismo panel de Consultas. `Reportes` declara `providers: [ConsultasStore]`, así el panel trabaja con una **instancia propia** y los filtros de ambas páginas no se mezclan; el botón «Usar los filtros de Consultas» copia los de la instancia raíz |
+| `utils/resumen.ts` | `core/utils` | Funciones puras: `filasResumen`, `totalesDe`, `agrupar` |
+| `ExportacionService` | `core/services` | CSV (BOM UTF-8, `;`, CRLF, comillas cuando hace falta, coma decimal, textos que empiezan por `= + @` neutralizados) y JSON; nombre `inmuebles_AAAA-MM-DD` con la fecha de Ecuador |
+| `styles/_print.scss` | global | `@page` A4 con pie «InmoGestión 360 · página N» (`counter(page)` en el margen inferior) y reglas comunes de impresión |
+| `scripts/ejemplos.mjs` | raíz (`npm run ejemplos`) | Genera con Playwright `docs/ejemplos/ficha-INM-MCH-001.pdf`, `resumen-machala.pdf` y el CSV, y comprueba que la ficha ocupe ≤ 2 páginas |
+
+### 9.2 Ficha imprimible
+Encabezado con la agencia, la referencia y la fecha de generación; datos generales; precios según la modalidad (venta, canon o ambos); características según el tipo y equipamiento; propietario con contacto; oficina responsable y **oficina de llaves destacada** (borde grueso y aviso si es distinta); imagen principal + galería en cuadrícula (hasta 4 miniaturas, «+N más»; `appImgFallback` pone el placeholder si una URL falla); tabla de visitas con estado, observaciones y calificación. El título del documento («Ficha INM-MCH-001 · InmoGestión 360») es el nombre que propone el navegador al guardar el PDF.
+
+### 9.3 Impresión
+- **Siempre en claro:** en `@media print` se reaplican los tokens claros con `:root:root:root` (más específico que `:root[data-theme='dark']` y que la preferencia del sistema).
+- **Limpia:** sin navbar, tab bar, fondo con manchas, avisos ni elementos `.no-print`; sin glass, sombras ni fondos de color (los badges quedan con borde).
+- **Sin cortes:** `break-inside: avoid` en secciones, bloques de oficinas, galería, imágenes, tablas y filas; los títulos no quedan al pie (`break-after: avoid`) y la sección de visitas pasa entera a la página siguiente si no cabe. Las tablas largas del resumen se parten entre filas y repiten la cabecera.
+- **Ojo con el ancho:** el área imprimible A4 (≈ 703 px) es menor que el corte móvil (768 px), así que en papel también se aplican las reglas «móvil»; la ficha y el resumen las anulan dentro de `@media print` para conservar 2 columnas y la cuadrícula.
+- **Verificado:** las 18 fichas de la semilla generan PDF de 1–2 páginas (máximo 2); revisión visual de `INM-MCH-001` y del caso más cargado (`INM-MCH-002`: 3 visitas y una imagen rota): sin elementos cortados.
+
+### 9.4 Resumen filtrable
+Tabla con referencia, tipo, ciudad, modalidad, precio de venta, canon, superficie, estado y oficina. Fila de totales y tarjetas con cantidad, suma y promedio del precio de venta (sobre los que se venden), promedio del canon (sobre los que se alquilan) y superficie total; con «Agrupar por ciudad/tipo», cada grupo lleva título y subtotal. Filtros y agrupación quedan en la URL (`/reportes?ciudad=Machala&agrupar=tipo`). Impreso: encabezado de la agencia con fecha, criterios aplicados, tarjetas y tabla, sin panel ni botones.
+
+### 9.5 Favoritos
+Corazón con contador en la navbar (también en móvil), que abre `/catalogo?favoritos=1`; botón «Solo favoritos (n)» en el catálogo con estado vacío propio. Los ids siguen en localStorage (`ig360:favoritos`).
+
+### 9.6 Verificación E2E (Edge headless, sin capturas)
+54 comprobaciones de la Fase 8 (ficha, impresión en claro con modo oscuro activo, ≤ 2 páginas para las 18 fichas, resumen y totales contra la API, agrupaciones, independencia de filtros, CSV con BOM/`;`/tildes, JSON, favoritos y móvil sin desbordes) y repetición de las pruebas de las fases 5–7.
+
+## 10. Pendiente de documentar (fases siguientes)
 Componentes, listas tipadas y stores, servicios del frontend, persistencia local (localStorage), endpoints completos, decisiones de UI (glass, paleta, tipografía) y justificación de clases y colecciones.

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogoStore, TAMANOS_PAGINA } from '../../core/state/catalogo.store';
 import { DatosService } from '../../core/state/datos.service';
@@ -26,6 +26,14 @@ export class Catalogo {
   protected readonly cat = inject(CatalogoStore);
 
   protected readonly tamanos = TAMANOS_PAGINA;
+  /** `?favoritos=1` (enlace del corazón de la navbar) activa el filtro «Solo favoritos». */
+  readonly favoritos = input<string>();
+
+  constructor() {
+    effect(() => {
+      if (this.favoritos() === '1') untracked(() => this.cat.fijarSoloFavoritos(true));
+    });
+  }
   protected readonly subtitulo = computed(() => {
     const n = this.datos.inmuebles.total();
     const c = this.datos.inmuebles.ciudades().length;

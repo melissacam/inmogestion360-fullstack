@@ -1,0 +1,352 @@
+@use 'mixins' as *;
+
+// ── Ficha imprimible ──
+.rp-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+  padding: var(--s-5);
+  margin-bottom: var(--s-8);
+}
+.rp-ficha__txt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  flex: 1 1 280px;
+  h2 {
+    font-size: var(--fs-md);
+  }
+  p {
+    font-size: var(--fs-sm);
+  }
+}
+.rp-ficha__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+  app-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+.rp-ficha__form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+  flex: 1 1 420px;
+  .field {
+    flex: 1;
+    min-width: 0;
+  }
+  @include mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+// ── Resumen ──
+.rp-resumen__head {
+  margin-bottom: var(--s-4);
+  h2 {
+    font-size: var(--fs-xl);
+  }
+}
+.rp-criterios {
+  margin-top: var(--s-1);
+  font-size: var(--fs-sm);
+  color: var(--c-text-2);
+}
+.rp-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+  @include hasta-tablet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rp-filtros {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--s-6));
+  max-height: calc(100dvh - var(--nav-h) - var(--s-10));
+  overflow-y: auto;
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-lg);
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin-bottom: var(--s-3);
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    app-icon {
+      width: 16px;
+      height: 16px;
+      color: var(--c-text-2);
+    }
+  }
+  &:not([open]) summary {
+    margin-bottom: 0;
+  }
+  @include hasta-tablet {
+    position: static;
+    max-height: none;
+  }
+}
+.rp-badge {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-sunken);
+  color: var(--c-text-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+  &.is-on {
+    background: var(--c-accent-strong);
+    color: var(--c-on-accent);
+  }
+}
+.rp-traer {
+  width: 100%;
+  margin-bottom: var(--s-4);
+}
+.rp-main {
+  min-width: 0;
+}
+.rp-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  margin-bottom: var(--s-4);
+  border-radius: var(--r-lg);
+}
+.rp-barra__spacer {
+  flex: 1;
+}
+.rp-control {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  span {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+  .select {
+    min-height: 36px;
+    width: auto;
+    border-radius: var(--r-pill);
+  }
+  @include mobile {
+    flex: 1 1 100%;
+    .select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+
+.rp-totales {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0 0 var(--s-4);
+  > div {
+    padding: var(--s-3) var(--s-4);
+    border-radius: var(--r-md);
+    border: 1px solid var(--c-border);
+    background: var(--c-surface);
+  }
+  dt {
+    font-size: var(--fs-xs);
+    color: var(--c-text-2);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    small {
+      font-size: var(--fs-xs);
+      font-weight: 500;
+      color: var(--c-text-3);
+    }
+  }
+  @include hasta-tablet {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @include mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rp-tabla-wrap {
+  overflow-x: auto;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-md);
+}
+.rp-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  th,
+  td {
+    padding: var(--s-2) var(--s-3);
+    border-bottom: 1px solid var(--c-border);
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--c-surface);
+    font-size: var(--fs-xs);
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-3);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    display: block;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--c-text-2);
+  }
+  .rp-ref {
+    font-weight: 600;
+  }
+  .rp-oficina {
+    max-width: 22ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.rp-grupo__titulo th {
+  padding-top: var(--s-4);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--c-text);
+  span {
+    font-weight: 500;
+    color: var(--c-text-2);
+  }
+}
+.rp-subtotal {
+  th,
+  td {
+    font-weight: 650;
+    background: var(--c-accent-soft);
+    border-bottom: 2px solid var(--c-border-strong);
+  }
+}
+.rp-total {
+  th,
+  td {
+    font-weight: 750;
+    border-top: 2px solid var(--c-text);
+    border-bottom: 0;
+  }
+}
+
+// Encabezado sólo de papel
+.rp-impreso {
+  display: none;
+}
+
+// ── Papel ──
+@media print {
+  .rp-impreso {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 3mm;
+    margin-bottom: 4mm;
+    border-bottom: 2px solid #1d1d1f;
+    font-size: 8.5pt;
+    color: #6e6e73;
+    strong {
+      display: block;
+      font-size: 13pt;
+      color: #1d1d1f;
+    }
+  }
+  .rp-resumen__head h2 {
+    font-size: 15pt;
+  }
+  .rp-criterios {
+    font-size: 9pt;
+  }
+  .rp-layout {
+    display: block;
+  }
+  .rp-totales {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2mm;
+    break-inside: avoid;
+    > div {
+      padding: 2mm 3mm;
+      border-color: #c7c7cc;
+    }
+    dd {
+      font-size: 11pt;
+    }
+  }
+  .rp-tabla-wrap {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  .rp-tabla {
+    font-size: 8pt;
+    th,
+    td {
+      padding: 1.3mm 1.6mm;
+      white-space: normal;
+      border-bottom-color: #d1d1d6;
+    }
+    thead th {
+      position: static;
+      font-size: 7pt;
+      border-bottom: 1.5px solid #1d1d1f;
+    }
+    .rp-oficina {
+      max-width: none;
+    }
+    .rp-ref,
+    td.num {
+      white-space: nowrap;
+    }
+  }
+  // Un grupo (título + filas + subtotal) no se parte si cabe en una página
+  .rp-grupo {
+    break-inside: avoid;
+  }
+  .rp-subtotal th,
+  .rp-subtotal td {
+    border-bottom: 1.5px solid #1d1d1f;
+  }
+  // La tabla del resumen puede ocupar varias hojas: se parte entre filas (nunca dentro) y repite la cabecera
+  .rp-tabla {
+    break-inside: auto;
+  }
+}
