@@ -5,6 +5,7 @@ import { ETIQUETA_ESTADO, ETIQUETA_MODALIDAD, ETIQUETA_TIPO, TONO_ESTADO, type I
 import { DatosService } from '../../../core/state/datos.service';
 import { nombreCompleto } from '../../../core/state/stores';
 import { ImgFallback } from '../../../shared/directives/img-fallback';
+import { ImgAnchoPipe } from '../../../shared/pipes/img-ancho.pipe';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { SearchBox } from '../../../shared/ui/search-box/search-box';
@@ -13,7 +14,7 @@ import { BajasService } from '../bajas.service';
 @Component({
   selector: 'app-inmuebles-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, CurrencyPipe, SearchBox, EmptyState, Icon, ImgFallback],
+  imports: [RouterLink, CurrencyPipe, SearchBox, EmptyState, Icon, ImgFallback, ImgAnchoPipe],
   template: `
     <div class="toolbar">
       <app-search-box [(valor)]="q" inputId="buscar-inmuebles" etiqueta="Buscar inmuebles" placeholder="Referencia, dirección, ciudad, zona…" />
@@ -62,7 +63,7 @@ import { BajasService } from '../bajas.service';
               <tr>
                 <td class="cell-full">
                   <div class="cell-main">
-                    <img class="thumb" [src]="f.i.imagenPrincipal" alt="" loading="lazy" appImgFallback />
+                    <img class="thumb" [src]="f.i.imagenPrincipal | imgAncho: 160" alt="" loading="lazy" appImgFallback />
                     <div>
                       <strong>{{ f.i.referencia }}</strong>
                       <small>{{ etiquetaTipo[f.i.tipo] }} · {{ f.i.superficie }} m²</small>

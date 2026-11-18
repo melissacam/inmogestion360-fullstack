@@ -46,6 +46,23 @@ export class VisitasStore extends EntityStore<Visita, CrearVisitaDatos> {
   /** Visitas activas por inmueble → la regla 6 impide borrar inmuebles con visitas activas. */
   readonly activasPorInmueble = computed(() => contarPor(this.activas(), (v) => [v.inmuebleId]));
 
+  /** Visitas agrupadas por inmueble (la lista ya está en orden cronológico). */
+  private readonly porInmueble = computed(() => {
+    const mapa = new Map<string, Visita[]>();
+    for (const v of this.items()) mapa.set(v.inmuebleId, [...(mapa.get(v.inmuebleId) ?? []), v]);
+    return mapa;
+  });
+
+  /** Visitas de un inmueble: próximas (activas, de la más cercana a la más lejana) e historial (de la más reciente a la más antigua). */
+  deInmueble(inmuebleId: string): { proximas: Visita[]; historial: Visita[]; total: number } {
+    const todas = this.porInmueble().get(inmuebleId) ?? [];
+    return {
+      proximas: todas.filter((v) => ESTADOS_VISITA_ACTIVOS.includes(v.estado)),
+      historial: todas.filter((v) => !ESTADOS_VISITA_ACTIVOS.includes(v.estado)).reverse(),
+      total: todas.length,
+    };
+  }
+
   async reprogramar(id: string, datos: { fecha: string; hora: string; motivo?: string }): Promise<Visita> {
     this.exigirConexion();
     const v = await firstValueFrom(this.api.reprogramar(id, datos));

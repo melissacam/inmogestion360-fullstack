@@ -1,0 +1,220 @@
+<div class="page">
+  <a class="det-volver" routerLink="/catalogo"><app-icon name="arrow-left" /> Catálogo</a>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <div class="det-skel" aria-busy="true" aria-label="Cargando inmueble">
+        <div class="skeleton" style="height: 18px; width: 180px"></div>
+        <div class="skeleton" style="height: 40px; width: min(520px, 90%)"></div>
+        <div class="skeleton det-skel__galeria"></div>
+      </div>
+    }
+    @case ('error') {
+      <div class="card">
+        <app-empty-state icono="wifi-off" titulo="No se pudo cargar el inmueble" mensaje="El servidor no responde y no hay una copia local guardada.">
+          <button type="button" class="btn btn--primary" (click)="reintentar()"><app-icon name="refresh" /> Reintentar</button>
+        </app-empty-state>
+      </div>
+    }
+    @case ('no-encontrado') {
+      <div class="card">
+        <app-empty-state icono="home" titulo="Inmueble no encontrado" [mensaje]="'No existe ningún inmueble con el identificador «' + id() + '». Es posible que se haya eliminado o que el enlace sea incorrecto.'">
+          <a class="btn btn--primary" routerLink="/catalogo"><app-icon name="arrow-left" /> Volver al catálogo</a>
+        </app-empty-state>
+      </div>
+    }
+    @default {
+      @let i = inmueble()!;
+      <header class="det-head">
+        <div class="det-head__txt">
+          <p class="eyebrow">{{ etiquetaTipo[i.tipo] }} · <span class="num">{{ i.referencia }}</span></p>
+          <h1>{{ i.direccion }}</h1>
+          <p class="det-head__ubic"><app-icon name="map-pin" />{{ i.zona }}, {{ i.ciudad }} <span class="muted">· cantón {{ i.canton }}</span></p>
+          <div class="det-head__badges">
+            <span class="badge" [class]="'badge--' + tonoEstado[i.estado]">{{ etiquetaEstado[i.estado] }}</span>
+            <span class="badge badge--plain">{{ etiquetaModalidad[i.modalidad] }}</span>
+            <span class="badge badge--plain num">{{ i.superficie | number: '1.0-0' }} m²</span>
+          </div>
+        </div>
+        <app-favorito-btn [inmuebleId]="i._id" [referencia]="i.referencia" />
+      </header>
+
+      <!-- Galería: principal grande + miniaturas; cualquier imagen abre el visor -->
+      <section class="det-galeria" [attr.data-n]="miniaturas().length" [style.--n]="miniaturas().length" aria-label="Galería de imágenes">
+        <button type="button" class="det-galeria__item det-galeria__item--main" (click)="visor.set(0)" [attr.aria-label]="'Abrir visor: imagen 1 de ' + imagenes().length">
+          <img [src]="i.imagenPrincipal | imgAncho: 1200" [alt]="'Imagen principal de ' + i.referencia" width="1200" height="800" appImgFallback />
+          <span class="det-galeria__total"><app-icon name="image" /> {{ imagenes().length }} {{ imagenes().length === 1 ? 'foto' : 'fotos' }}</span>
+        </button>
+        @for (img of miniaturas(); track img.url; let n = $index) {
+          <button type="button" class="det-galeria__item" (click)="visor.set(n + 1)" [attr.aria-label]="'Abrir visor: imagen ' + (n + 2) + ' de ' + imagenes().length + (img.descripcion ? ', ' + img.descripcion : '')">
+            <img [src]="img.url | imgAncho: 600" [alt]="img.descripcion" width="600" height="400" loading="lazy" appImgFallback />
+            @if ($last && ocultas()) {
+              <span class="det-galeria__mas">+{{ ocultas() }}</span>
+            }
+          </button>
+        }
+      </section>
+
+      <div class="det-grid">
+        <div class="det-main">
+          <section class="card det-sec">
+            <h2>Descripción</h2>
+            <p class="det-desc">{{ i.descripcion || 'Sin descripción.' }}</p>
+          </section>
+
+          <section class="card det-sec">
+            <h2>Características · {{ etiquetaTipo[i.tipo] }}</h2>
+            <dl class="det-carac">
+              <div>
+                <dt>Superficie</dt>
+                <dd class="num">{{ i.superficie | number: '1.0-0' }} m²</dd>
+              </div>
+              @for (c of caracteristicas(); track c.etiqueta) {
+                <div>
+                  <dt>{{ c.etiqueta }}</dt>
+                  <dd class="num">{{ c.valor }}</dd>
+                </div>
+              }
+            </dl>
+            @if (equipamiento().length) {
+              <h3 class="det-sub">Equipamiento</h3>
+              <ul class="det-chips">
+                @for (e of equipamiento(); track e) {
+                  <li class="chip is-active"><app-icon name="check" />{{ e }}</li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="card det-sec" aria-labelledby="det-visitas">
+            <div class="det-sec__head">
+              <h2 id="det-visitas">Visitas del inmueble</h2>
+              <span class="muted num">{{ visitas().total }} en total</span>
+            </div>
+            @if (!visitas().total) {
+              <p class="muted">Aún no hay visitas registradas para este inmueble.</p>
+            } @else {
+              @for (grupo of [{ titulo: 'Próximas', lista: visitas().proximas }, { titulo: 'Historial', lista: visitas().historial }]; track grupo.titulo) {
+                @if (grupo.lista.length) {
+                  <h3 class="det-sub">{{ grupo.titulo }}</h3>
+                  <ol class="det-visitas">
+                    @for (v of grupo.lista; track v._id) {
+                      <li class="det-visita">
+                        <div class="det-visita__fecha">
+                          <strong>{{ v.fecha | date: 'd MMM' }}</strong>
+                          <span class="num">{{ v.fecha | date: 'y' }} · {{ v.hora }}</span>
+                        </div>
+                        <div class="det-visita__info">
+                          <p>
+                            <strong>{{ cliente(v) }}</strong>
+                            <span class="badge" [class]="'badge--' + tonoEstadoVisita[v.estado]">{{ etiquetaEstadoVisita[v.estado] }}</span>
+                          </p>
+                          @if (v.comentario) {
+                            <p class="det-visita__nota">“{{ v.comentario }}”</p>
+                          }
+                          @if (v.motivoCancelacion) {
+                            <p class="det-visita__nota">Motivo de cancelación: {{ v.motivoCancelacion }}</p>
+                          }
+                          @if (v.calificacion) {
+                            <p class="det-estrellas" [attr.aria-label]="'Calificación: ' + v.calificacion + ' de 5'">
+                              @for (s of estrellas; track s) {
+                                <app-icon name="star" [class.is-on]="s <= v.calificacion" />
+                              }
+                            </p>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                }
+              }
+            }
+          </section>
+        </div>
+
+        <aside class="det-aside">
+          <section class="card det-precio" aria-label="Precio y acciones">
+            @if (i.precio.venta) {
+              <div>
+                <span class="eyebrow">Precio de venta</span>
+                <p class="det-precio__valor num">{{ i.precio.venta | currency: 'USD' : 'symbol' : '1.0-0' }}</p>
+              </div>
+            }
+            @if (i.precio.alquilerMensual) {
+              <div>
+                <span class="eyebrow">Canon de alquiler</span>
+                <p class="det-precio__valor num" [class.det-precio__valor--sec]="!!i.precio.venta">
+                  {{ i.precio.alquilerMensual | currency: 'USD' : 'symbol' : '1.0-0' }}<small>/mes</small>
+                </p>
+              </div>
+            }
+            <div class="det-precio__acciones">
+              @if (admiteVisitas() && !datos.soloLectura()) {
+                <a class="btn btn--primary" routerLink="/visitas" [queryParams]="{ inmuebleId: i._id, nueva: 1 }"><app-icon name="calendar" /> Programar visita</a>
+              } @else {
+                <button type="button" class="btn btn--primary" disabled aria-describedby="det-sin-visitas"><app-icon name="calendar" /> Programar visita</button>
+                <p id="det-sin-visitas" class="det-precio__nota">
+                  {{ datos.soloLectura() ? 'Sin conexión: modo solo lectura.' : 'No se programan visitas a inmuebles ' + etiquetaEstado[i.estado].toLowerCase() + 's.' }}
+                </p>
+              }
+              <a class="btn" [routerLink]="['/reportes/ficha', i._id]"><app-icon name="file-text" /> Ver ficha</a>
+            </div>
+          </section>
+
+          <!-- Ubicación de las llaves: dato operativo clave, destacado -->
+          <section class="det-llaves" aria-labelledby="det-llaves-t">
+            <div class="det-llaves__icon"><app-icon name="key" /></div>
+            <div>
+              <h2 id="det-llaves-t" class="eyebrow">¿Dónde están las llaves?</h2>
+              @if (llaves()?.oficina; as o) {
+                <p class="det-llaves__oficina">{{ o.nombre }}</p>
+                <p class="det-llaves__dir">{{ o.direccion }}, {{ o.ciudad }}</p>
+                <p class="det-llaves__dir"><a class="link num" [href]="'tel:' + o.telefono">{{ o.telefono }}</a></p>
+                <p class="det-llaves__nota" [class.is-alerta]="!llaves()!.enResponsable">
+                  @if (llaves()!.enResponsable) {
+                    En la misma oficina responsable del inmueble.
+                  } @else {
+                    <app-icon name="alert-circle" /> Distinta de la oficina responsable: recógelas aquí antes de la visita.
+                  }
+                </p>
+              } @else {
+                <p class="det-llaves__oficina">Oficina no disponible</p>
+              }
+            </div>
+          </section>
+
+          <section class="card det-contacto" aria-labelledby="det-of-t">
+            <h2 id="det-of-t" class="eyebrow"><app-icon name="building" /> Oficina responsable</h2>
+            @if (oficinaResponsable(); as o) {
+              <p class="det-contacto__nombre">{{ o.nombre }} <span class="muted num">{{ o.codigo }}</span></p>
+              <p class="muted">{{ o.direccion }}, {{ o.ciudad }}</p>
+              <p class="muted">Responsable: {{ o.responsable }}</p>
+              <p class="det-contacto__links">
+                <a class="link num" [href]="'tel:' + o.telefono">{{ o.telefono }}</a>
+                <a class="link" [href]="'mailto:' + o.email">{{ o.email }}</a>
+              </p>
+            } @else {
+              <p class="muted">Oficina no disponible.</p>
+            }
+          </section>
+
+          <section class="card det-contacto" aria-labelledby="det-prop-t">
+            <h2 id="det-prop-t" class="eyebrow"><app-icon name="user" /> Propietario</h2>
+            @if (propietario(); as p) {
+              <p class="det-contacto__nombre">{{ p.nombres }} {{ p.apellidos }}</p>
+              <p class="muted num">C.I. {{ p.cedula }}</p>
+              <p class="det-contacto__links">
+                <a class="link num" [href]="'tel:' + p.telefono">{{ p.telefono }}</a>
+                <a class="link" [href]="'mailto:' + p.email">{{ p.email }}</a>
+              </p>
+            } @else {
+              <p class="muted">Propietario no disponible.</p>
+            }
+          </section>
+        </aside>
+      </div>
+
+      <app-lightbox [imagenes]="imagenes()" [(indice)]="visor" [titulo]="'Galería de ' + i.referencia" />
+    }
+  }
+</div>

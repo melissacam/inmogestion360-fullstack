@@ -11,12 +11,12 @@ export const routes: Routes = [
   {
     path: 'catalogo',
     title: 'Catálogo',
-    loadComponent: () => import('./features/provisionales').then((m) => m.CatalogoPage),
+    loadComponent: () => import('./features/catalogo/catalogo').then((m) => m.Catalogo),
   },
   {
     path: 'catalogo/:id',
     title: 'Detalle del inmueble',
-    loadComponent: () => import('./features/provisionales').then((m) => m.InmuebleDetallePage),
+    loadComponent: () => import('./features/catalogo/inmueble-detalle').then((m) => m.InmuebleDetalle),
   },
   {
     path: 'mantenimiento',

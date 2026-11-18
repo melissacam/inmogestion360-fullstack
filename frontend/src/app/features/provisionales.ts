@@ -2,42 +2,10 @@
  * Páginas provisionales de la Fase 2: fijan rutas, títulos y lazy loading.
  * Cada una se sustituye por su implementación real en la fase indicada.
  */
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { DatosService } from '../core/state/datos.service';
 import { EnConstruccion } from '../shared/ui/en-construccion/en-construccion';
 import { PageHeader } from '../shared/ui/page-header/page-header';
-
-@Component({
-  selector: 'app-catalogo',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, EnConstruccion],
-  template: `
-    <div class="page">
-      <app-page-header eyebrow="Inmuebles" titulo="Catálogo" [subtitulo]="datos.inmuebles.total() + ' inmuebles en ' + datos.inmuebles.ciudades().length + ' ciudades'" />
-      <app-en-construccion [fase]="4" titulo="Catálogo de inmuebles" [items]="['Vista de tarjetas y de tabla', 'Búsqueda con debounce, orden y paginación', 'Detalle con galería, lightbox y ubicación de llaves']" />
-    </div>
-  `,
-})
-export class CatalogoPage {
-  protected readonly datos = inject(DatosService);
-}
-
-@Component({
-  selector: 'app-inmueble-detalle',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, EnConstruccion],
-  template: `
-    <div class="page">
-      <app-page-header eyebrow="Detalle" [titulo]="titulo()" />
-      <app-en-construccion [fase]="4" titulo="Detalle del inmueble" [items]="['Galería con visor', 'Características según tipo', 'Propietario, oficina responsable y llaves']" />
-    </div>
-  `,
-})
-export class InmuebleDetallePage {
-  private readonly datos = inject(DatosService);
-  readonly id = input.required<string>();
-  protected readonly titulo = computed(() => this.datos.inmuebles.buscar(this.id())?.referencia ?? 'Inmueble');
-}
 
 @Component({
   selector: 'app-visitas',

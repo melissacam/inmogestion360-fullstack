@@ -1,0 +1,165 @@
+<div class="page">
+  <app-page-header eyebrow="Inmuebles" titulo="Catálogo" [subtitulo]="subtitulo()" />
+
+  <section class="cat-toolbar glass" aria-label="Buscar y ordenar">
+    <app-search-box
+      [valor]="cat.busqueda()"
+      (valorChange)="cat.buscar($event)"
+      inputId="buscar-catalogo"
+      etiqueta="Buscar en el catálogo"
+      placeholder="Referencia, dirección, ciudad, zona, descripción…"
+    />
+
+    <label class="cat-orden">
+      <span class="sr-only">Ordenar por</span>
+      <app-icon name="sliders" aria-hidden="true" />
+      <select id="orden-catalogo" class="select" [value]="claveOrdenActual()" (change)="cat.ordenarPorClave($any($event.target).value)" aria-label="Ordenar por">
+        @for (o of opcionesOrden; track o.clave) {
+          <option [value]="o.clave" [selected]="o.clave === claveOrdenActual()">{{ o.texto }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="cat-vista" role="group" aria-label="Tipo de vista">
+      @for (v of vistas; track v.valor) {
+        <button type="button" class="cat-vista__btn" [attr.aria-pressed]="cat.vista() === v.valor" (click)="cat.cambiarVista(v.valor)" [title]="'Vista de ' + v.texto.toLowerCase()">
+          <app-icon [name]="v.icono" /><span>{{ v.texto }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <div id="resultados" class="cat-resumen" aria-live="polite">
+    @if (estadoCarga() === 'listo') {
+      <p>
+        <strong class="num">{{ cat.total() }}</strong> {{ cat.total() === 1 ? 'resultado' : 'resultados' }}
+        @if (cat.filtrando()) {
+          para «{{ cat.busqueda() }}»
+        }
+      </p>
+      @if (avisoOrden()) {
+        <p class="cat-resumen__aviso"><app-icon name="info" />{{ avisoOrden() }}</p>
+      }
+    }
+  </div>
+
+  @switch (estadoCarga()) {
+    @case ('cargando') {
+      <div class="cat-grid" aria-busy="true" aria-label="Cargando inmuebles">
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <div class="cat-skel">
+            <div class="skeleton cat-skel__img"></div>
+            <div class="skeleton" style="height: 14px; width: 40%"></div>
+            <div class="skeleton" style="height: 18px; width: 85%"></div>
+            <div class="skeleton" style="height: 14px; width: 60%"></div>
+          </div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="card">
+        <app-empty-state icono="wifi-off" titulo="No se pudo cargar el catálogo" mensaje="El servidor no responde y no hay una copia local guardada.">
+          <button type="button" class="btn btn--primary" (click)="reintentar()"><app-icon name="refresh" /> Reintentar</button>
+        </app-empty-state>
+      </div>
+    }
+    @default {
+      @if (!cat.total()) {
+        <div class="card cat-vacio">
+          @if (datos.inmuebles.total()) {
+            <app-empty-state titulo="No encontramos inmuebles" [mensaje]="'Ningún inmueble coincide con «' + cat.busqueda() + '». Prueba con otra referencia, ciudad o zona.'">
+              <button type="button" class="btn" (click)="cat.buscar('')"><app-icon name="x" /> Limpiar búsqueda</button>
+            </app-empty-state>
+          } @else {
+            <app-empty-state icono="home" titulo="El catálogo está vacío" mensaje="Registra el primer inmueble desde Mantenimiento.">
+              <a class="btn btn--primary" routerLink="/mantenimiento/inmuebles/nuevo"><app-icon name="plus" /> Nuevo inmueble</a>
+            </app-empty-state>
+          }
+        </div>
+      } @else if (cat.vista() === 'tarjetas') {
+        <ul class="cat-grid" aria-label="Inmuebles">
+          @for (i of cat.visibles(); track i._id) {
+            <li><app-inmueble-card [inmueble]="i" [aviso]="avisoTarjeta(cat.sinValorDeOrden(i))" /></li>
+          }
+        </ul>
+      } @else {
+        <div class="table-card">
+          <table class="data-table cat-tabla">
+            <caption class="sr-only">Catálogo de inmuebles, página {{ cat.pagina() }} de {{ cat.totalPaginas() }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Inmueble</th>
+                <th scope="col">Ubicación</th>
+                <th scope="col" class="num" [attr.aria-sort]="ariaSort('superficie')">
+                  <button type="button" class="th-sort" (click)="cat.alternarOrden('superficie')">Superficie<app-icon name="chevron-down" [class.is-asc]="ariaSort('superficie') === 'ascending'" [class.is-on]="ariaSort('superficie') !== 'none'" /></button>
+                </th>
+                <th scope="col">Modalidad</th>
+                <th scope="col" class="num" [attr.aria-sort]="ariaSort('venta')">
+                  <button type="button" class="th-sort" (click)="cat.alternarOrden('venta')">Venta<app-icon name="chevron-down" [class.is-asc]="ariaSort('venta') === 'ascending'" [class.is-on]="ariaSort('venta') !== 'none'" /></button>
+                </th>
+                <th scope="col" class="num" [attr.aria-sort]="ariaSort('alquiler')">
+                  <button type="button" class="th-sort" (click)="cat.alternarOrden('alquiler')">Alquiler<app-icon name="chevron-down" [class.is-asc]="ariaSort('alquiler') === 'ascending'" [class.is-on]="ariaSort('alquiler') !== 'none'" /></button>
+                </th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of cat.visibles(); track i._id) {
+                <tr>
+                  <td class="cell-full">
+                    <div class="cell-main">
+                      <img class="thumb" [src]="i.imagenPrincipal | imgAncho: 160" alt="" width="56" height="42" loading="lazy" appImgFallback />
+                      <div>
+                        <a class="link" [routerLink]="['/catalogo', i._id]"><strong>{{ i.referencia }}</strong></a>
+                        <small>{{ etiquetaTipo[i.tipo] }} · {{ i.direccion }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Ubicación">{{ i.ciudad }}<br /><small class="muted">{{ i.zona }}</small></td>
+                  <td data-label="Superficie" class="num">{{ i.superficie | number: '1.0-0' }} m²</td>
+                  <td data-label="Modalidad">{{ etiquetaModalidad[i.modalidad] }}</td>
+                  <td data-label="Venta" class="num">
+                    @if (i.precio.venta) {
+                      {{ i.precio.venta | currency: 'USD' : 'symbol' : '1.0-0' }}
+                    } @else {
+                      <span class="muted" aria-label="Sin precio de venta">—</span>
+                    }
+                  </td>
+                  <td data-label="Alquiler" class="num">
+                    @if (i.precio.alquilerMensual) {
+                      {{ i.precio.alquilerMensual | currency: 'USD' : 'symbol' : '1.0-0' }}<small class="muted">/mes</small>
+                    } @else {
+                      <span class="muted" aria-label="Sin canon de alquiler">—</span>
+                    }
+                  </td>
+                  <td data-label="Estado"><span class="badge" [class]="'badge--' + tonoEstado[i.estado]">{{ etiquetaEstado[i.estado] }}</span></td>
+                  <td class="cell-actions">
+                    <div class="cat-acciones">
+                      <app-favorito-btn [inmuebleId]="i._id" [referencia]="i.referencia" />
+                      <a class="icon-btn" [routerLink]="['/catalogo', i._id]" [attr.aria-label]="'Ver detalle de ' + i.referencia" title="Ver detalle"><app-icon name="arrow-right" /></a>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (cat.total()) {
+        <app-paginacion
+          [pagina]="cat.pagina()"
+          [totalPaginas]="cat.totalPaginas()"
+          [total]="cat.total()"
+          [desde]="cat.rango().desde"
+          [hasta]="cat.rango().hasta"
+          [tamano]="cat.tamanoPagina()"
+          [tamanos]="tamanos"
+          (paginaCambiada)="cambiarPagina($event)"
+          (tamanoCambiado)="cat.cambiarTamanoPagina($event)"
+        />
+      }
+    }
+  }
+</div>

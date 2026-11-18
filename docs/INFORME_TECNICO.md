@@ -90,5 +90,35 @@ Para que los KPI sean inequívocos se muestran con estas etiquetas:
 ### 4.4 Ajuste en el backend
 - `textoRequerido` genera mensajes neutros en género ("Campo obligatorio: la dirección"). Antes producía "La dirección es obligatorio".
 
-## 5. Pendiente de documentar (fases siguientes)
+## 5. Catálogo y detalle (Fase 4)
+
+### 5.1 Estado del catálogo en un store
+- `CatalogoStore` (`core/state/catalogo.store.ts`) concentra búsqueda, orden, página, tamaño de página y vista; la vista sólo pinta `visibles()`. Todo se calcula con `computed()` sobre una copia de la lista de `InmueblesStore`.
+- Buscar, ordenar o cambiar el tamaño de página vuelven a la página 1. Si la lista encoge (bajas, búsqueda), `pagina()` se acota al total de páginas.
+- La vista (tarjetas/tabla) y el tamaño de página (6/12/24) se guardan en localStorage mediante `PreferenciasService`; un valor guardado inválido cae al de por defecto.
+- El store es `providedIn: 'root'`: al volver del detalle se conservan búsqueda, orden y página.
+
+### 5.2 Regla de ordenamiento por precio
+- Al ordenar por **precio de venta**, los inmuebles que sólo se alquilan (sin precio de venta) van **siempre al final**, tanto en ascendente como en descendente; al ordenar por **canon de alquiler**, los que sólo se venden van al final. Los "ambas" participan en los dos órdenes.
+- El precio considerado depende de la modalidad (venta sólo si se vende; canon sólo si se alquila). Los empates se resuelven por referencia, así el orden es estable.
+- La interfaz avisa ("7 solo en alquiler … se muestran al final") y en la tabla la celda vacía se muestra como "—".
+
+### 5.3 Detalle
+- Se alimenta de los stores, no de una petición aparte: refleja al instante ediciones y bajas. Si el id no existe (o el inmueble se elimina mientras se ve) se muestra "Inmueble no encontrado".
+- El visor reúne la imagen principal y la galería ordenada por `orden`, sin URLs repetidas.
+- Llaves: si `oficinaLlavesId` es nulo o igual a la responsable, se indica "en la misma oficina responsable"; si es distinta, se destaca con un aviso.
+- "Programar visita" se deshabilita (con motivo) para inmuebles vendidos o inactivos (regla 4) y en modo solo lectura.
+
+### 5.4 Imágenes
+- `appImgFallback` toma el control de `src`: recuerda qué URL falló y muestra `/img/placeholder.svg`. Si el mismo `<img>` recibe otra URL (visor), lo reintenta al instante y retira la marca `is-fallback`.
+- La URL rota a propósito de la semilla está en la galería de **INM-MCH-002** (3.ª imagen del visor, "Fachada (imagen no disponible)").
+- El pipe `imgAncho` pide a Unsplash sólo el ancho necesario (640 px en tarjetas, 160 px en miniaturas); el visor usa la imagen original.
+
+### 5.5 Favoritos
+- `FavoritosService` guarda los ids en localStorage (`ig360:favoritos`) dentro de un `Set` inmutable en un signal. Sólo se aceptan strings al leer, para tolerar datos corruptos.
+
+### 5.6 Capturas
+- Las capturas por fase se retiraron. `npm run capturas` (`scripts/capturas.mjs`, playwright-core con el Edge instalado) genera el set final en `docs/capturas/` en la Fase 9, con la API y la web en marcha.
+
+## 6. Pendiente de documentar (fases siguientes)
 Componentes, listas tipadas y stores, servicios del frontend, persistencia local (localStorage), endpoints completos, decisiones de UI (glass, paleta, tipografía) y justificación de clases y colecciones.
