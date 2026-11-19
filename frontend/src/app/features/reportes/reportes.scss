@@ -205,7 +205,7 @@
   font-size: var(--fs-sm);
   th,
   td {
-    padding: var(--s-2) var(--s-3);
+    padding: var(--s-2) var(--s-2); // 8 px laterales: las 9 columnas caben junto al panel de filtros
     border-bottom: 1px solid var(--c-border);
     text-align: left;
     vertical-align: top;
@@ -234,10 +234,14 @@
   .rp-ref {
     font-weight: 600;
   }
-  .rp-oficina {
-    max-width: 22ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  // Oficina: en pantalla sólo el código («OF-CUE», nombre en el title) para que la tabla quepa junto al
+  // panel de filtros sin desplazamiento horizontal; en papel, el nombre completo
+  .rp-of-corto {
+    text-decoration: none;
+    cursor: help;
+  }
+  .rp-of-largo {
+    display: none;
   }
 }
 .rp-grupo__titulo th {
@@ -331,6 +335,12 @@
     }
     .rp-oficina {
       max-width: none;
+    }
+    .rp-of-corto {
+      display: none;
+    }
+    .rp-of-largo {
+      display: inline;
     }
     .rp-ref,
     td.num {

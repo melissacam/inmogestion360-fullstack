@@ -75,10 +75,14 @@ export type NombreIcono = keyof typeof ICONOS;
       height: 20px;
       flex: none;
       line-height: 0;
+      /* Iconos lineales por defecto; quien los usa puede rellenarlos con «fill: currentColor» en el host
+         (estrellas de calificación, corazón de favoritos). */
+      fill: none;
     }
     :host ::ng-deep svg {
       width: 100%;
       height: 100%;
+      fill: inherit;
     }
   `,
 })

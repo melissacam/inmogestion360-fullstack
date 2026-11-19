@@ -1,6 +1,8 @@
-%% InmoGestión 360 — Diagrama de clases del dominio (RF-01)
+%% InmoGestión 360 — Diagrama de clases del dominio (RF-01) · estado final (Fase 9)
+%% Colecciones: oficinas, propietarios, clientes, inmuebles, visitas (5)
 %% Herencia: discriminators de Mongoose sobre la colección "inmuebles" (clave: tipo)
-%% Composición: Precio, Imagen, Preferencias y CambioVisita viven embebidos (sin colección propia)
+%% Composición: Precio, Imagen, Preferencias, CambioVisita e InmuebleSnapshot viven embebidos (sin colección propia)
+%% PNG/SVG: npm run diagrama → docs/diagrama-clases.png (escala 3, fondo blanco) y .svg
 classDiagram
   direction LR
 
@@ -189,6 +191,34 @@ classDiagram
     realizada
     cancelada
   }
+  class AccionHistorial {
+    <<enumeration>>
+    creada
+    reprogramada
+    cancelada
+    realizada
+    actualizada
+    inmueble_eliminado
+  }
+  class EquipamientoVilla {
+    <<enumeration>>
+    piscina
+    jardin
+    seguridad_24h
+    bbq
+    area_social
+    gimnasio
+    cancha
+    cuarto_servicio
+    terraza
+    generador
+  }
+  class Acondicionamiento {
+    <<enumeration>>
+    sin_acondicionar
+    parcial
+    completo
+  }
 
   %% Herencia (discriminators)
   Inmueble <|-- Casa
@@ -208,7 +238,7 @@ classDiagram
   Propietario "1" --> "1..*" Inmueble : posee
   Oficina "1" --> "0..*" Inmueble : es responsable de
   Oficina "0..1" --> "0..*" Inmueble : custodia llaves de
-  Inmueble "1" --> "0..*" Visita : recibe
+  Inmueble "0..1" --> "0..*" Visita : recibe (snapshot tras la baja, regla 7)
   Cliente "1" --> "0..*" Visita : realiza
 
   %% Uso de enumeraciones
@@ -216,3 +246,21 @@ classDiagram
   Inmueble ..> EstadoInmueble
   Inmueble ..> Modalidad
   Visita ..> EstadoVisita
+  CambioVisita ..> AccionHistorial
+  Villa ..> EquipamientoVilla
+  LocalComercial ..> Acondicionamiento
+
+  %% Índices y reglas de integridad
+  note for Inmueble "Índices: referencia (único), ciudad, tipo, modalidad, estado,
+{estado, modalidad, ciudad}, propietarioId, oficinaResponsableId, oficinaLlavesId.
+Regla 1: referencia única; superficie y precios > 0.
+Regla 2: precios coherentes con la modalidad."
+  note for Visita "Índice ÚNICO PARCIAL {inmuebleId, fecha, hora}
+con estado ∈ {programada, reprogramada} (regla 5).
+Índices: inmuebleId, clienteId, estado, {clienteId, fecha, hora}, {fecha, hora}."
+  note for Propietario "cedula: índice único.
+No se elimina con inmuebles asociados (regla 6)."
+  note for Cliente "cedula: índice único.
+No se elimina con visitas registradas (regla 6)."
+  note for Oficina "codigo: índice único; ciudad indexada.
+No se elimina con inmuebles asociados (regla 6)." 

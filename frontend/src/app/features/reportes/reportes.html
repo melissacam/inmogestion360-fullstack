@@ -203,6 +203,10 @@
     <td class="num">{{ f.canon !== null ? (f.canon | currency: 'USD' : 'symbol' : '1.0-0') : '—' }}</td>
     <td class="num">{{ f.superficie | number: '1.0-0' }} m²</td>
     <td>{{ f.estadoTexto }}</td>
-    <td class="rp-oficina">{{ f.oficina }}</td>
+    <td class="rp-oficina">
+      <!-- En pantalla, el código (cabe junto al panel de filtros); en papel, el nombre completo -->
+      <abbr class="rp-of-corto" [title]="f.oficina">{{ f.oficina.split(' · ')[0] }}</abbr>
+      <span class="rp-of-largo">{{ f.oficina }}</span>
+    </td>
   </tr>
 </ng-template>

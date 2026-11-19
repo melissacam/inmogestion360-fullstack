@@ -1,0 +1,287 @@
+InmoGestión 360 — estructura del proyecto
+(sin node_modules, dist, .angular, .git ni backend/.env · generado con «npm run estructura» el 2026-11-18)
+
+inmogestion360/
+├── backend/
+│   ├── scripts/
+│   │   └── smoke-test.sh
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── db.ts
+│   │   │   └── env.ts
+│   │   ├── controllers/
+│   │   │   ├── catalogos.controller.ts
+│   │   │   ├── inmuebles.controller.ts
+│   │   │   ├── respuesta.ts
+│   │   │   └── visitas.controller.ts
+│   │   ├── middlewares/
+│   │   │   ├── error.middleware.ts
+│   │   │   ├── object-id.middleware.ts
+│   │   │   └── validate.middleware.ts
+│   │   ├── models/
+│   │   │   ├── cliente.model.ts
+│   │   │   ├── constants.ts
+│   │   │   ├── inmueble.model.ts
+│   │   │   ├── oficina.model.ts
+│   │   │   ├── propietario.model.ts
+│   │   │   ├── shared.schemas.ts
+│   │   │   └── visita.model.ts
+│   │   ├── routes/
+│   │   │   └── index.ts
+│   │   ├── schemas/
+│   │   │   ├── common.schema.ts
+│   │   │   ├── inmueble.schema.ts
+│   │   │   ├── oficina.schema.ts
+│   │   │   ├── persona.schema.ts
+│   │   │   └── visita.schema.ts
+│   │   ├── scripts/
+│   │   │   ├── check-db.ts
+│   │   │   ├── seed-data.ts
+│   │   │   ├── seed.ts
+│   │   │   └── verify-images.ts
+│   │   ├── services/
+│   │   │   ├── clientes.service.ts
+│   │   │   ├── estadisticas.service.ts
+│   │   │   ├── helpers.ts
+│   │   │   ├── inmuebles.service.ts
+│   │   │   ├── oficinas.service.ts
+│   │   │   ├── propietarios.service.ts
+│   │   │   └── visitas.service.ts
+│   │   ├── utils/
+│   │   │   ├── http-error.ts
+│   │   │   └── tiempo.ts
+│   │   ├── app.ts
+│   │   └── server.ts
+│   ├── .env.example
+│   ├── package-lock.json
+│   ├── package.json
+│   └── tsconfig.json
+├── docs/
+│   ├── capturas/  (33 archivos)
+│   ├── ejemplos/
+│   │   ├── ficha-INM-MCH-001.pdf
+│   │   ├── inmuebles_2026-11-18.csv
+│   │   └── resumen-machala.pdf
+│   ├── diagrama-clases.mmd
+│   ├── diagrama-clases.png
+│   ├── diagrama-clases.svg
+│   ├── ESTRUCTURA.txt
+│   ├── GUIA_DEMO.md
+│   └── INFORME_TECNICO.md
+├── frontend/
+│   ├── public/
+│   │   ├── img/
+│   │   │   └── placeholder.svg
+│   │   └── favicon.svg
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── core/
+│   │   │   │   ├── api/
+│   │   │   │   │   ├── crud-api.ts
+│   │   │   │   │   └── recursos.api.ts
+│   │   │   │   ├── interceptors/
+│   │   │   │   │   ├── error.interceptor.ts
+│   │   │   │   │   └── http-context.ts
+│   │   │   │   ├── models/
+│   │   │   │   │   ├── api.ts
+│   │   │   │   │   ├── catalogos.ts
+│   │   │   │   │   ├── entidades.ts
+│   │   │   │   │   ├── estadisticas.ts
+│   │   │   │   │   └── index.ts
+│   │   │   │   ├── services/
+│   │   │   │   │   ├── colores.service.ts
+│   │   │   │   │   ├── confirm.service.ts
+│   │   │   │   │   ├── exportacion.service.ts
+│   │   │   │   │   ├── favoritos.service.ts
+│   │   │   │   │   ├── filtros.service.ts
+│   │   │   │   │   ├── preferencias.service.ts
+│   │   │   │   │   ├── reloj.service.ts
+│   │   │   │   │   ├── storage.service.ts
+│   │   │   │   │   ├── toast.service.ts
+│   │   │   │   │   └── viewport.service.ts
+│   │   │   │   ├── state/
+│   │   │   │   │   ├── agenda.service.ts
+│   │   │   │   │   ├── catalogo.store.ts
+│   │   │   │   │   ├── consultas.store.ts
+│   │   │   │   │   ├── dashboard.service.ts
+│   │   │   │   │   ├── datos.service.ts
+│   │   │   │   │   ├── entity-store.ts
+│   │   │   │   │   └── stores.ts
+│   │   │   │   └── utils/
+│   │   │   │       ├── agenda.ts
+│   │   │   │       ├── consultas.ts
+│   │   │   │       ├── inmueble-vista.ts
+│   │   │   │       ├── resumen.ts
+│   │   │   │       └── texto.ts
+│   │   │   ├── features/
+│   │   │   │   ├── catalogo/
+│   │   │   │   │   ├── catalogo.html
+│   │   │   │   │   ├── catalogo.scss
+│   │   │   │   │   ├── catalogo.ts
+│   │   │   │   │   ├── inmueble-card.scss
+│   │   │   │   │   ├── inmueble-card.ts
+│   │   │   │   │   ├── inmueble-detalle.html
+│   │   │   │   │   ├── inmueble-detalle.scss
+│   │   │   │   │   ├── inmueble-detalle.ts
+│   │   │   │   │   ├── inmuebles-resultados.ts
+│   │   │   │   │   └── orden-vista.ts
+│   │   │   │   ├── consultas/
+│   │   │   │   │   ├── caso-detalle.scss
+│   │   │   │   │   ├── caso-detalle.ts
+│   │   │   │   │   ├── casos.ts
+│   │   │   │   │   ├── consultas.html
+│   │   │   │   │   ├── consultas.scss
+│   │   │   │   │   ├── consultas.ts
+│   │   │   │   │   ├── filtros-guardados.ts
+│   │   │   │   │   └── panel-filtros.ts
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   ├── dashboard.html
+│   │   │   │   │   ├── dashboard.scss
+│   │   │   │   │   ├── dashboard.ts
+│   │   │   │   │   └── tarjeta-grafico.ts
+│   │   │   │   ├── mantenimiento/
+│   │   │   │   │   ├── clientes/
+│   │   │   │   │   │   ├── cliente-form.ts
+│   │   │   │   │   │   └── clientes-lista.ts
+│   │   │   │   │   ├── inmuebles/
+│   │   │   │   │   │   ├── caracteristicas.ts
+│   │   │   │   │   │   ├── inmueble-form.html
+│   │   │   │   │   │   ├── inmueble-form.scss
+│   │   │   │   │   │   ├── inmueble-form.ts
+│   │   │   │   │   │   └── inmuebles-lista.ts
+│   │   │   │   │   ├── oficinas/
+│   │   │   │   │   │   ├── oficina-form.ts
+│   │   │   │   │   │   └── oficinas-lista.ts
+│   │   │   │   │   ├── propietarios/
+│   │   │   │   │   │   ├── propietario-form.ts
+│   │   │   │   │   │   └── propietarios-lista.ts
+│   │   │   │   │   ├── bajas.service.ts
+│   │   │   │   │   ├── form-partes.ts
+│   │   │   │   │   ├── formulario-base.ts
+│   │   │   │   │   ├── mantenimiento-shell.ts
+│   │   │   │   │   ├── mantenimiento-utils.ts
+│   │   │   │   │   ├── mantenimiento.routes.ts
+│   │   │   │   │   └── reasignar-dialog.ts
+│   │   │   │   ├── not-found/
+│   │   │   │   │   └── not-found.ts
+│   │   │   │   ├── reportes/
+│   │   │   │   │   ├── ficha.html
+│   │   │   │   │   ├── ficha.scss
+│   │   │   │   │   ├── ficha.ts
+│   │   │   │   │   ├── reportes.html
+│   │   │   │   │   ├── reportes.scss
+│   │   │   │   │   └── reportes.ts
+│   │   │   │   └── visitas/
+│   │   │   │       ├── franjas-selector.ts
+│   │   │   │       ├── historial-visitas.html
+│   │   │   │       ├── historial-visitas.scss
+│   │   │   │       ├── historial-visitas.ts
+│   │   │   │       ├── linea-tiempo-visitas.scss
+│   │   │   │       ├── linea-tiempo-visitas.ts
+│   │   │   │       ├── visita-accion.ts
+│   │   │   │       ├── visita-form.html
+│   │   │   │       ├── visita-form.scss
+│   │   │   │       ├── visita-form.ts
+│   │   │   │       ├── visitas-dialogos.ts
+│   │   │   │       ├── visitas-lista.html
+│   │   │   │       ├── visitas-lista.scss
+│   │   │   │       ├── visitas-lista.ts
+│   │   │   │       ├── visitas-shell.ts
+│   │   │   │       ├── visitas-ui.service.ts
+│   │   │   │       └── visitas.routes.ts
+│   │   │   ├── shared/
+│   │   │   │   ├── directives/
+│   │   │   │   │   └── img-fallback.ts
+│   │   │   │   ├── forms/
+│   │   │   │   │   ├── campo.ts
+│   │   │   │   │   ├── form-utils.ts
+│   │   │   │   │   ├── resumen-errores.ts
+│   │   │   │   │   ├── salir-sin-guardar.guard.ts
+│   │   │   │   │   └── validadores.ts
+│   │   │   │   ├── layout/
+│   │   │   │   │   ├── navbar/
+│   │   │   │   │   │   ├── navbar.html
+│   │   │   │   │   │   ├── navbar.scss
+│   │   │   │   │   │   └── navbar.ts
+│   │   │   │   │   ├── tab-bar/
+│   │   │   │   │   │   ├── tab-bar.scss
+│   │   │   │   │   │   └── tab-bar.ts
+│   │   │   │   │   ├── brand.ts
+│   │   │   │   │   ├── nav-items.ts
+│   │   │   │   │   ├── ruta-activa.ts
+│   │   │   │   │   └── theme-toggle.ts
+│   │   │   │   ├── pipes/
+│   │   │   │   │   └── img-ancho.pipe.ts
+│   │   │   │   └── ui/
+│   │   │   │       ├── chart/
+│   │   │   │       │   └── chart.ts
+│   │   │   │       ├── combo-busqueda/
+│   │   │   │       │   └── combo-busqueda.ts
+│   │   │   │       ├── confirm-dialog/
+│   │   │   │       │   ├── confirm-dialog.scss
+│   │   │   │       │   └── confirm-dialog.ts
+│   │   │   │       ├── empty-state/
+│   │   │   │       │   └── empty-state.ts
+│   │   │   │       ├── favorito-btn/
+│   │   │   │       │   └── favorito-btn.ts
+│   │   │   │       ├── icon/
+│   │   │   │       │   └── icon.ts
+│   │   │   │       ├── lightbox/
+│   │   │   │       │   ├── lightbox.scss
+│   │   │   │       │   └── lightbox.ts
+│   │   │   │       ├── numero-animado/
+│   │   │   │       │   └── numero-animado.ts
+│   │   │   │       ├── page-header/
+│   │   │   │       │   └── page-header.ts
+│   │   │   │       ├── paginacion/
+│   │   │   │       │   └── paginacion.ts
+│   │   │   │       ├── search-box/
+│   │   │   │       │   └── search-box.ts
+│   │   │   │       └── toast-container/
+│   │   │   │           ├── toast-container.scss
+│   │   │   │           └── toast-container.ts
+│   │   │   ├── app.config.ts
+│   │   │   ├── app.html
+│   │   │   ├── app.routes.ts
+│   │   │   ├── app.scss
+│   │   │   └── app.ts
+│   │   ├── styles/
+│   │   │   ├── _base.scss
+│   │   │   ├── _components.scss
+│   │   │   ├── _formularios.scss
+│   │   │   ├── _mixins.scss
+│   │   │   ├── _modal.scss
+│   │   │   ├── _print.scss
+│   │   │   └── _tokens.scss
+│   │   ├── index.html
+│   │   ├── main.ts
+│   │   └── styles.scss
+│   ├── .editorconfig
+│   ├── .gitignore
+│   ├── .prettierrc
+│   ├── angular.json
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── proxy.conf.json
+│   ├── README.md
+│   ├── tsconfig.app.json
+│   ├── tsconfig.json
+│   └── tsconfig.spec.json
+├── scripts/
+│   ├── capturas.mjs
+│   ├── diagrama.mjs
+│   ├── ejemplos.mjs
+│   ├── estructura.mjs
+│   └── pruebas.mjs
+├── tests/
+│   └── e2e/
+│       ├── fase2-4-base.mjs
+│       ├── fase5-visitas.mjs
+│       ├── fase6-consultas.mjs
+│       ├── fase7-dashboard.mjs
+│       └── fase8-reportes.mjs
+├── .gitattributes
+├── .gitignore
+├── package-lock.json
+├── package.json
+└── README.md
