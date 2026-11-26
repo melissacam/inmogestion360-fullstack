@@ -65,6 +65,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/reportes/ficha').then((m) => m.Ficha),
   },
   {
+    path: 'admin',
+    title: 'Back Office',
+    canActivate: [personal],
+    loadChildren: () => import('./features/backoffice/backoffice.routes').then((m) => m.BACKOFFICE_ROUTES),
+  },
+  {
     path: 'mi-cuenta',
     title: 'Mi cuenta',
     canActivate: [autenticadoGuard],

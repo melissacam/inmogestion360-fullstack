@@ -10,6 +10,8 @@ import { aplicarErroresServidor } from '../../shared/forms/form-utils';
 import { V } from '../../shared/forms/validadores';
 import { Icon } from '../../shared/ui/icon/icon';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
+import { HistorialArrendatario } from '../backoffice/arrendatarios';
+import { BoApi } from '../backoffice/comun';
 
 const coincide: ValidatorFn = (g) => {
   const nueva = g.get('nueva');
@@ -22,11 +24,11 @@ const coincide: ValidatorFn = (g) => {
   return null;
 };
 
-/** Perfil del usuario autenticado y cambio de contraseña (todos los roles). El portal del arrendatario se amplía en la Fase F. */
+/** Perfil del usuario autenticado y cambio de contraseña (todos los roles). Para el arrendatario, además, el portal con sus contratos, pagos y garantía. */
 @Component({
   selector: 'app-mi-cuenta',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, Campo, Icon, PageHeader],
+  imports: [ReactiveFormsModule, DatePipe, Campo, Icon, PageHeader, HistorialArrendatario],
   template: `
     <div class="page">
       <app-page-header eyebrow="Sesión" titulo="Mi cuenta" subtitulo="Sus datos de acceso y la contraseña con la que inicia sesión." />
@@ -95,10 +97,19 @@ const coincide: ValidatorFn = (g) => {
             </div>
           </form>
         </div>
+        @if (u.rol === 'arrendatario' && u.arrendatarioId) {
+          <section class="card cuenta__portal" aria-labelledby="portal-t">
+            <h2 id="portal-t">Mis contratos, pagos y garantía</h2>
+            <bo-historial [datos]="historial()" />
+          </section>
+        }
       }
     </div>
   `,
   styles: `
+    .cuenta__portal {
+      margin-top: var(--s-6);
+    }
     .cuenta {
       display: grid;
       grid-template-columns: minmax(260px, 340px) 1fr;
@@ -193,7 +204,13 @@ export class MiCuenta {
     { validators: coincide },
   );
 
+  /** Portal del arrendatario: sólo sus datos (el servidor filtra por el arrendatarioId del token). */
+  protected readonly historial = signal<unknown>(null);
+
   constructor() {
+    if (this.auth.usuario()?.rol === 'arrendatario' && this.auth.usuario()?.arrendatarioId) {
+      void inject(BoApi).get('arrendatarios/mi-historial').then((h) => this.historial.set(h), () => this.historial.set(null));
+    }
     // Perfil fresco (oficina, último acceso) al abrir la página.
     void this.auth.refrescarPerfil().catch(() => undefined);
   }

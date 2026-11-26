@@ -16,6 +16,7 @@ export interface ItemNavegacion {
 const PERSONAL: readonly Rol[] = ['admin', 'agente'];
 
 export const NAVEGACION: readonly ItemNavegacion[] = [
+  { ruta: '/admin', etiqueta: 'Back Office', corta: 'Admin', icono: 'briefcase', roles: PERSONAL },
   { ruta: '/dashboard', etiqueta: 'Dashboard', corta: 'Inicio', icono: 'layout-grid', roles: PERSONAL },
   { ruta: '/catalogo', etiqueta: 'Catálogo', corta: 'Catálogo', icono: 'home', roles: null },
   { ruta: '/mantenimiento', etiqueta: 'Mantenimiento', corta: 'Gestión', icono: 'sliders', roles: PERSONAL },
