@@ -1,9 +1,13 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { map, type Observable } from 'rxjs';
-import type { ApiRespuesta, Entidad } from '../models';
+import { forkJoin, map, of, switchMap, type Observable } from 'rxjs';
+import type { ApiRespuesta, ConsultaPagina, Entidad, Pagina } from '../models';
 
-export const API_BASE = '/api';
+/** API NestJS de la Fase 2 (versionada). El proxy de desarrollo reenvía /api → :3000. */
+export const API_BASE = '/api/v1';
+
+/** Máximo de elementos por página que acepta el servidor. */
+export const LIMITE_MAXIMO = 100;
 
 /** Convierte un objeto de filtros en HttpParams (ignora vacíos; arrays → "a,b"). */
 export function aParams(filtros: object = {}): HttpParams {
@@ -27,8 +31,26 @@ export abstract class CrudApi<T extends Entidad, TDatos> {
     return `${API_BASE}/${this.recurso}`;
   }
 
-  listar(filtros?: object, context?: HttpContext): Observable<T[]> {
-    return this.http.get<ApiRespuesta<T[]>>(this.url, { params: aParams(filtros), context }).pipe(map((r) => r.data));
+  /** Una página del listado, paginada, filtrada y ordenada en el servidor. */
+  listarPagina(consulta: ConsultaPagina & object = {}, context?: HttpContext): Observable<Pagina<T>> {
+    return this.http
+      .get<ApiRespuesta<T[]>>(this.url, { params: aParams(consulta), context })
+      .pipe(map((r) => ({ data: r.data, meta: r.meta ?? { page: 1, limit: r.data.length, total: r.data.length, totalPages: 1 } })));
+  }
+
+  /**
+   * Colección completa (los stores con signals de la Fase 1 trabajan sobre la lista entera):
+   * pide la primera página con el límite máximo y, si hay más, el resto en paralelo.
+   */
+  listar(filtros: object = {}, context?: HttpContext): Observable<T[]> {
+    const pagina = (page: number) => this.listarPagina({ ...filtros, page, limit: LIMITE_MAXIMO }, context);
+    return pagina(1).pipe(
+      switchMap((primera) => {
+        const resto = Array.from({ length: primera.meta.totalPages - 1 }, (_, i) => pagina(i + 2));
+        return resto.length ? forkJoin(resto).pipe(map((otras) => [primera, ...otras])) : of([primera]);
+      }),
+      map((paginas) => paginas.flatMap((p) => p.data)),
+    );
   }
 
   obtener(id: string, context?: HttpContext): Observable<T> {

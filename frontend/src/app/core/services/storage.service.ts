@@ -35,12 +35,17 @@ export class StorageService {
     }
   }
 
-  // ── Caché de la última respuesta de cada colección (modo sin conexión) ──
-  guardarCache<T>(coleccion: string, datos: readonly T[]): void {
-    this.guardar(`cache:${coleccion}`, { guardadoEn: new Date().toISOString(), datos });
-  }
-
-  leerCache<T>(coleccion: string): { guardadoEn: string; datos: T[] } | null {
-    return this.leer<{ guardadoEn: string; datos: T[] } | null>(`cache:${coleccion}`, null);
+  /**
+   * Fase 2: localStorage sólo guarda preferencias de UI, favoritos y filtros guardados.
+   * Borra las copias de datos de negocio (`cache:*`) que dejó la Fase 1 en este navegador.
+   */
+  constructor() {
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith(PREFIJO + 'cache:'))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* sin almacenamiento: nada que limpiar */
+    }
   }
 }

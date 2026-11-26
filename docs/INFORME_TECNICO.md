@@ -6,6 +6,39 @@ Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas
 
 Documentos relacionados: [`GUIA_DEMO.md`](GUIA_DEMO.md) (pasos de la demostración), [`diagrama-clases.mmd`](diagrama-clases.mmd) / [`.png`](diagrama-clases.png) / [`.svg`](diagrama-clases.svg), [`ESTRUCTURA.txt`](ESTRUCTURA.txt), [`capturas/INDICE.md`](capturas/INDICE.md), [`ejemplos/`](ejemplos/) (ficha y resumen en PDF, CSV).
 
+> **Fase 2 Full Stack (en curso).** Este repositorio (`inmogestion360-fullstack`) amplía la Fase 1. Las secciones 1–10 describen todavía la Fase 1; las partes que ya cambiaron se resumen en la sección siguiente, y el informe completo de la Fase 2 (arquitectura, roles, matriz RF-11…RF-24, casos 13.1) se redacta en la Fase H. Avance fase a fase: [`PROGRESO_FASE2.md`](PROGRESO_FASE2.md).
+
+## Fase 2 · Backend NestJS (Fase A)
+
+**Qué cambió.** El backend Express se reescribió en **NestJS** (`backend/`); no queda código Express activo. Se conservan los modelos, las 7 reglas de negocio, los códigos de error estables (`DUPLICATE`, `INTEGRITY`, `SCHEDULE_CONFLICT`…) y la semilla de la Fase 1, ahora sobre la base **`inmogestion360_fs`** del mismo clúster de Atlas.
+
+| Pieza | Implementación |
+|---|---|
+| Módulos | Uno por dominio: `oficinas`, `propietarios`, `clientes`, `inmuebles` (5 subclases por *discriminator*), `visitas`, `estadisticas`, `salud`; transversales en `common` (filtro, interceptor, paginación, validadores, Swagger) y `database` (`ModelosModule` global, semilla, `check-db`) |
+| Capas | controlador → servicio → DTO (`class-validator`/`class-transformer`) → esquema Mongoose (`@nestjs/mongoose`) |
+| Validación | `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`, `stopAtFirstError`) con mensajes en español por campo; el cuerpo de inmueble se valida con el DTO de su subclase según `tipo` |
+| Errores | Filtro global: `{ statusCode, error, code, message, details?, path, timestamp }`. Traduce también validación/cast de Mongoose y E11000 (→ 409) |
+| Listados | Paginación, filtros y orden en el servidor: `?page=1&limit=10&sort=campo:asc&q=…` → `{ data, meta: { page, limit, total, totalPages } }` (`PaginationQueryDto` reutilizable; `limit` ≤ 100; sólo campos de orden permitidos) |
+| API | Prefijo **`/api/v1`**; Swagger en **`/api/docs`** (JSON en `/api/docs/json`) con `@ApiTags`, `@ApiOperation`, respuestas 400/404/409 documentadas y botón *Authorize* (Bearer JWT, se usa desde la Fase B) |
+| Seguridad | `helmet`, CORS restringido a `CORS_ORIGIN`, variables de entorno validadas al arrancar (`config/entorno.ts`); la URI de Atlas siempre se imprime enmascarada |
+| Transacciones | Sesiones de Mongoose (`connection.transaction`) en las reasignaciones de oficina; se extenderán a contratos, pagos y garantías |
+
+**Frontend de la Fase 1 contra la nueva API.** `API_BASE = '/api/v1'`; el interceptor de errores lee el formato plano de NestJS; `CrudApi.listar()` recorre las páginas del servidor (`limit=100`) para los stores con signals, y `listarPagina()` queda lista para las tablas paginadas del Back Office (Fase F). Se **retiró la caché offline de datos de negocio**: la base de datos es la única fuente de verdad; sin conexión se muestra un aviso, sin datos cacheados, y se borran las copias `ig360:cache:*` que dejó la Fase 1. localStorage queda sólo para preferencias de UI, favoritos y filtros guardados.
+
+**Justificación de tecnologías (parcial; se completa en la Fase H).**
+
+| Tecnología | Versión | Por qué |
+|---|---|---|
+| NestJS | 12.6.2 (ESM) | Arquitectura modular por dominio, inyección de dependencias, pipes/filtros/guards declarativos y Swagger integrado: encaja con módulos → controladores → servicios → DTO que pide el enunciado. Se usa la plantilla ESM de Nest 12 (`"type": "module"`), igual que el resto del proyecto |
+| MongoDB Atlas + Mongoose | 9.13.1 (`@nestjs/mongoose` 12.0.1) | El dominio ya es documental (precio, galería, historial de visitas embebidos; subclases por *discriminator*) y Atlas admite transacciones multi-documento |
+| class-validator / class-transformer | 0.15.1 / 0.5.1 | Validación declarativa en los DTO, reutilizada también por la semilla |
+| @nestjs/swagger | 12.1.2 | Documentación OpenAPI generada a partir de los mismos DTO y decoradores |
+| **Vitest + supertest** | 4.1.12 / 7.3.2 | Pruebas e2e de NestJS (`npm --prefix backend run test:e2e`). El enunciado pide "Jest + supertest **o equivalente**": Vitest es el *runner* que trae la plantilla de Nest 12, funciona de forma nativa con ESM (Jest requiere configuración experimental para ESM) y su API (`describe`/`it`/`expect`) es compatible con la de Jest |
+
+**Decisiones de la Fase A.** Nest 12 en ESM · Mongoose 9 (la Fase 1 usaba 8) · el estado de inmueble `inactivo` pasa a **`mantenimiento`** (RF-17) · Vitest en lugar de Jest · se retira la telemetría externa `@nestjs/observe` que añade la plantilla.
+
+**Verificación de la Fase A.** `nest build` y `ng build` sin errores; `npm run seed` y `npm run check:db` contra `inmogestion360_fs`; e2e de NestJS 11/11; `npm run pruebas` (humo de la API adaptada + E2E de Playwright de la Fase 1 contra la API NestJS) **319 OK · 0 fallidas**.
+
 ## 1. Arquitectura
 
 | Capa | Tecnología (versión instalada) | Responsabilidad |

@@ -4,11 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import type { CrudApi } from '../api/crud-api';
 import { SIN_TOAST } from '../interceptors/http-context';
 import { ApiError, type Entidad } from '../models';
-import { StorageService } from '../services/storage.service';
 import { ToastService } from '../services/toast.service';
 import { normalizar, terminos } from '../utils/texto';
 
-export type OrigenDatos = 'api' | 'cache' | 'ninguno';
+/** `sin-conexion`: la carga falló por red; no se muestran datos (la BD es la única fuente de verdad). */
+export type OrigenDatos = 'api' | 'sin-conexion' | 'ninguno';
 
 /**
  * Store genérico basado en signals para una colección.
@@ -17,8 +17,9 @@ export type OrigenDatos = 'api' | 'cache' | 'ninguno';
  * - Cada operación CRUD llama a la API y, al confirmar el backend, sustituye la lista
  *   por una NUEVA (inmutabilidad) → todos los `computed()` que dependen de ella
  *   (catálogo, consultas, dashboard) se recalculan solos.
- * - Si el backend no responde al cargar, usa la última respuesta cacheada en
- *   localStorage y pasa a modo solo lectura (`origen() === 'cache'`).
+ * - Fase 2: la base de datos es la única fuente de verdad. Si el backend no responde, la
+ *   colección queda vacía y la app muestra el aviso «Sin conexión» (`soloLectura()`):
+ *   no se guardan ni se muestran copias locales de datos de negocio.
  */
 export abstract class EntityStore<T extends Entidad, TDatos> {
   protected abstract readonly api: CrudApi<T, TDatos>;
@@ -27,7 +28,6 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
   /** Orden canónico de la lista. */
   protected abstract comparar(a: T, b: T): number;
 
-  protected readonly storage = inject(StorageService);
   protected readonly toast = inject(ToastService);
 
   private readonly _items = signal<readonly T[]>([]);
@@ -42,7 +42,8 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
   readonly sincronizadoEn = this._sincronizadoEn.asReadonly();
 
   readonly cargado = computed(() => this._origen() !== 'ninguno');
-  readonly soloLectura = computed(() => this._origen() === 'cache');
+  /** Sin conexión con la API: se bloquean las acciones de escritura hasta reintentar. */
+  readonly soloLectura = computed(() => this._origen() === 'sin-conexion');
   readonly total = computed(() => this._items().length);
   readonly porId = computed(() => new Map(this._items().map((i) => [i._id, i] as const)));
 
@@ -66,15 +67,13 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
       this._origen.set('api');
       this._sincronizadoEn.set(new Date().toISOString());
     } catch (e) {
-      const cache = this.storage.leerCache<T>(this.coleccion);
-      if (cache) {
-        this._items.set([...cache.datos].sort((a, b) => this.comparar(a, b)));
-        this._origen.set('cache');
-        this._sincronizadoEn.set(cache.guardadoEn);
-      } else if (this._origen() === 'ninguno') {
-        this.toast.error(`No se pudieron cargar ${this.coleccion} y no hay copia local.`, 'Sin conexión');
+      if (e instanceof ApiError && e.sinConexion) {
+        this._items.set([]);
+        this._origen.set('sin-conexion');
+      } else {
+        this.toast.error(`No se pudieron cargar ${this.coleccion}: ${e instanceof Error ? e.message : 'error inesperado'}`);
+        throw e;
       }
-      if (!(e instanceof ApiError) || !e.sinConexion) throw e;
     } finally {
       this._cargando.set(false);
     }
@@ -126,7 +125,6 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
   protected establecer(datos: readonly T[]): void {
     const ordenados = [...datos].sort((a, b) => this.comparar(a, b));
     this._items.set(ordenados);
-    this.storage.guardarCache(this.coleccion, ordenados);
   }
 
   protected insertarOReemplazar(item: T): void {
@@ -140,8 +138,8 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
 
   protected exigirConexion(): void {
     if (this.soloLectura()) {
-      const msg = 'Sin conexión con el servidor: los datos mostrados son una copia local (solo lectura).';
-      this.toast.warning(msg, 'Modo solo lectura');
+      const msg = 'Sin conexión con el servidor: reintente cuando la API esté disponible.';
+      this.toast.warning(msg, 'Sin conexión');
       throw new ApiError(0, 'READ_ONLY', msg);
     }
   }

@@ -3,8 +3,15 @@
 import { chromium } from 'playwright-core';
 
 const WEB = 'http://localhost:4200';
-const API = 'http://localhost:3000/api';
-const api = async (r) => (await (await fetch(API + r)).json()).data;
+const API = 'http://localhost:3000/api/v1';
+/** Listados: la API pagina (10 por defecto); como el frontend, se pide la colección completa. */
+const COLECCIONES = ['/oficinas', '/propietarios', '/clientes', '/inmuebles', '/visitas'];
+const conLimite = (r) => {
+  const [ruta, qs = ''] = r.split('?');
+  if (!COLECCIONES.includes(ruta) || new URLSearchParams(qs).has('limit')) return r;
+  return r + (qs ? '&' : '?') + 'limit=100';
+};
+const api = async (r) => (await (await fetch(API + conLimite(r))).json()).data;
 
 let ok = 0;
 let fallos = 0;
@@ -61,17 +68,18 @@ const tema2 = await page.evaluate(() => document.documentElement.getAttribute('d
 check(tema0 !== tema1 && tema1 === tema2, 'tema conmutado y persistido en localStorage', `${tema0} → ${tema1} → (recarga) ${tema2}`);
 await page.evaluate(() => localStorage.removeItem('ig360:preferencias'));
 
-console.log('== Fase 2 · Modo sin conexión (caché en localStorage) ==');
+console.log('== Fase 2 · Sin conexión (la BD es la única fuente de verdad: sin caché de datos) ==');
 const off = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const po = await off.newPage();
 await po.goto(WEB + '/catalogo');
 await po.locator('app-inmueble-card').first().waitFor();
 await po.route('**/api/**', (r) => r.abort('connectionrefused'));
 await po.reload();
-check(await esperar(() => po.locator('.offline').isVisible()), 'aviso «Sin conexión» con la copia local');
-check(await esperar(async () => (await po.locator('app-inmueble-card').count()) > 0), 'el catálogo se muestra desde la caché');
+check(await esperar(() => po.locator('.offline').isVisible()), 'aviso «Sin conexión»');
+check((await po.locator('app-inmueble-card').count()) === 0, 'no se muestran datos de negocio cacheados');
+check(await po.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('ig360:cache:'))), 'localStorage sin copias de datos de negocio');
 await po.goto(WEB + '/mantenimiento/inmuebles');
-check(await esperar(async () => po.locator('a.btn--primary.is-disabled', { hasText: 'Nuevo' }).count().then((n) => n > 0)), 'modo solo lectura: altas deshabilitadas');
+check(await esperar(async () => po.locator('a.btn--primary.is-disabled', { hasText: 'Nuevo' }).count().then((n) => n > 0)), 'sin conexión: altas deshabilitadas');
 await off.close();
 
 console.log('== Fase 3 · Mantenimiento: validaciones ==');

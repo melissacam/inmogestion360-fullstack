@@ -1,7 +1,29 @@
-/** Contrato de respuesta del backend. */
+/** Metadatos de paginación que devuelve el servidor en los listados. */
+export interface MetaPagina {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/** Contrato de respuesta del backend: `{ data }` o, en listados, `{ data, meta }`. */
 export interface ApiRespuesta<T> {
   data: T;
-  meta?: Record<string, unknown> & { total?: number };
+  meta?: MetaPagina;
+}
+
+/** Una página de un listado paginado por el servidor. */
+export interface Pagina<T> {
+  data: T[];
+  meta: MetaPagina;
+}
+
+/** Parámetros comunes de los listados del servidor: `?page=1&limit=10&sort=campo:asc&q=…`. */
+export interface ConsultaPagina {
+  page?: number;
+  limit?: number;
+  sort?: string;
+  q?: string;
 }
 
 export interface DetalleError {

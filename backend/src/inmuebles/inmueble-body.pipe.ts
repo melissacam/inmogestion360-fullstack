@@ -1,4 +1,5 @@
 import { Injectable, type PipeTransform } from '@nestjs/common';
+import type { ClassConstructor } from 'class-transformer';
 import { TIPOS_INMUEBLE, type TipoInmueble } from '../common/dominio.js';
 import type { DetalleCampo } from '../common/errores.js';
 import { errorDeValidacion, validarDto } from '../common/validacion/errores-validacion.js';
@@ -31,7 +32,7 @@ export async function validarInmueble(valor: unknown): Promise<InmuebleBodyDto> 
   if (typeof tipo !== 'string' || !(TIPOS_INMUEBLE as readonly string[]).includes(tipo)) {
     throw errorDeValidacion([{ campo: 'tipo', mensaje: `El tipo debe ser uno de: ${TIPOS_INMUEBLE.join(', ')}` }]);
   }
-  const dto = (await validarDto(DTO_POR_TIPO[tipo as TipoInmueble], valor)) as InmuebleBodyDto;
+  const dto = await validarDto(DTO_POR_TIPO[tipo as TipoInmueble] as ClassConstructor<InmuebleBodyDto>, valor);
   const precio = problemasDePrecio(dto);
   if (precio.length) throw errorDeValidacion(precio);
   return dto;

@@ -12,7 +12,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const solo = process.argv.find((a) => a.startsWith('--solo='))?.split('=')[1];
 
 const SUITES = [
-  { nombre: 'humo-api (Fase 1)', cmd: 'bash backend/scripts/smoke-test.sh' },
+  { nombre: 'humo-api (NestJS)', cmd: 'bash backend/scripts/smoke-test.sh' },
   { nombre: 'fase2-4-base', cmd: 'node tests/e2e/fase2-4-base.mjs' },
   { nombre: 'fase5-visitas', cmd: 'node tests/e2e/fase5-visitas.mjs' },
   { nombre: 'fase6-consultas', cmd: 'node tests/e2e/fase6-consultas.mjs' },
@@ -27,7 +27,7 @@ const sembrar = () => {
 };
 
 // ¿Está la app en marcha?
-for (const [nombre, url] of [['API', 'http://localhost:3000/api/health'], ['web', 'http://localhost:4200/']]) {
+for (const [nombre, url] of [['API', 'http://localhost:3000/api/v1/health'], ['web', 'http://localhost:4200/']]) {
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error(String(r.status));

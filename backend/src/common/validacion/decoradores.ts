@@ -200,11 +200,11 @@ export function ListaAnidada(etiqueta: string, clase: () => new () => object, ma
 
 /** Obligatorio (texto no vacío o valor definido) cuando se cumple una condición sobre el objeto. */
 export function RequeridoSi<T>(condicion: (objeto: T) => boolean, mensaje: string) {
-  return (objeto: object, propiedad: string) =>
+  return (objeto: object, propiedad: string | symbol) =>
     registerDecorator({
       name: 'requeridoSi',
       target: objeto.constructor,
-      propertyName: propiedad,
+      propertyName: String(propiedad),
       options: { message: mensaje },
       validator: {
         validate: (v: unknown, args) =>
@@ -216,11 +216,11 @@ export function RequeridoSi<T>(condicion: (objeto: T) => boolean, mensaje: strin
 // ─────────────────────────── Fechas y horas ───────────────────────────
 
 function EsFechaCalendario(opciones?: ValidationOptions) {
-  return (objeto: object, propiedad: string) =>
+  return (objeto: object, propiedad: string | symbol) =>
     registerDecorator({
       name: 'esFechaCalendario',
       target: objeto.constructor,
-      propertyName: propiedad,
+      propertyName: String(propiedad),
       options: opciones,
       validator: { validate: (v: unknown) => esFechaCalendario(v) },
     });

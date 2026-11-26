@@ -1,6 +1,8 @@
 # InmoGestión 360
 
-Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas en varios cantones del Ecuador: catálogo, mantenimiento (CRUD), agenda de visitas, consultas avanzadas, dashboard en tiempo real y reportes imprimibles. Angular 22 + Node.js/Express 5 + MongoDB Atlas.
+Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas en varios cantones del Ecuador: catálogo, mantenimiento (CRUD), agenda de visitas, consultas avanzadas, dashboard en tiempo real y reportes imprimibles. Angular 22 + **NestJS 12** + MongoDB Atlas.
+
+> **Fase 2 Full Stack: en curso.** Ya completada: Fase A (backend reescrito en NestJS, API en `/api/v1`, Swagger en `/api/docs`, base `inmogestion360_fs`). El resto del README describe todavía la Fase 1 y se reescribe en la Fase H. Avance y decisiones: [`docs/PROGRESO_FASE2.md`](docs/PROGRESO_FASE2.md) · backend: [`backend/README.md`](backend/README.md).
 
 - **Informe técnico:** [`docs/INFORME_TECNICO.md`](docs/INFORME_TECNICO.md) (arquitectura, matriz de cumplimiento, decisiones)
 - **Guía de demostración:** [`docs/GUIA_DEMO.md`](docs/GUIA_DEMO.md)
@@ -20,14 +22,15 @@ Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas
 ## Instalación
 
 ```bash
-cd inmogestion360
+cd inmogestion360-fullstack
 npm run install:all          # raíz + backend + frontend
-cp backend/.env.example backend/.env   # y completar MONGODB_URI
+cp backend/.env.example backend/.env   # y completar MONGODB_URI (base inmogestion360_fs), JWT_SECRET y contraseñas de la semilla
+npm run check:db             # prueba la conexión con Atlas
 npm run seed                 # carga los datos de demostración
 npm run dev                  # API :3000 + web :4200
 ```
 
-Abrir **http://localhost:4200**. La API queda en **http://localhost:3000/api** (`/api/health` para comprobarla).
+Abrir **http://localhost:4200**. La API queda en **http://localhost:3000/api/v1** (`/api/v1/health` para comprobarla) y Swagger en **http://localhost:3000/api/docs**.
 
 ## Variables de entorno (`backend/.env`)
 

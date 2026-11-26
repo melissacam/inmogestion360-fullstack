@@ -1,22 +1,41 @@
 import { Module } from '@nestjs/common';
-import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { MongooseModule } from '@nestjs/mongoose';
+import { ClientesModule } from './clientes/clientes.module.js';
+import { CommonModule } from './common/common.module.js';
+import { validarEntorno, type VariablesEntorno } from './config/entorno.js';
+import { ModelosModule } from './database/modelos.module.js';
+import { EstadisticasModule } from './estadisticas/estadisticas.module.js';
+import { InmueblesModule } from './inmuebles/inmuebles.module.js';
+import { OficinasModule } from './oficinas/oficinas.module.js';
+import { PropietariosModule } from './propietarios/propietarios.module.js';
+import { SaludModule } from './salud/salud.module.js';
+import { VisitasModule } from './visitas/visitas.module.js';
 
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+/** Configuración validada + conexión a MongoDB Atlas (base `inmogestion360_fs`). Lo reutiliza la semilla. */
+export const InfraestructuraModules = [
+  ConfigModule.forRoot({ isGlobal: true, cache: true, validate: validarEntorno }),
+  MongooseModule.forRootAsync({
+    inject: [ConfigService],
+    useFactory: (config: ConfigService<VariablesEntorno, true>) => ({
+      uri: config.get('MONGODB_URI', { infer: true }),
+      serverSelectionTimeoutMS: 15_000,
+    }),
+  }),
+  ModelosModule,
+];
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
-    // then run `npx @nestjs/observe link` to write your key pair into .env.
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-      serviceId: 'backend',
-    }),
+    ...InfraestructuraModules,
+    CommonModule,
+    SaludModule,
+    OficinasModule,
+    PropietariosModule,
+    ClientesModule,
+    InmueblesModule,
+    VisitasModule,
+    EstadisticasModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

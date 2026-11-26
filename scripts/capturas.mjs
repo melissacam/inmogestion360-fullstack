@@ -32,7 +32,7 @@ const args = Object.fromEntries(
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(RAIZ, args.out ?? 'docs/capturas');
 const WEB = args.web ?? 'http://localhost:4200';
-const API = args.api ?? 'http://localhost:3000/api';
+const API = args.api ?? 'http://localhost:3000/api/v1';
 
 const VIEWPORT = {
   escritorio: { width: 1440, height: 900, deviceScaleFactor: 1 },

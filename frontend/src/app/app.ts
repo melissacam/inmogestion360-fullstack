@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { DatosService } from './core/state/datos.service';
@@ -12,7 +11,7 @@ import { ToastContainer } from './shared/ui/toast-container/toast-container';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, Navbar, TabBar, ToastContainer, ConfirmDialog, Icon, DatePipe],
+  imports: [RouterOutlet, Navbar, TabBar, ToastContainer, ConfirmDialog, Icon],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

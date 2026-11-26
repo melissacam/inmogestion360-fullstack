@@ -14,7 +14,7 @@
     <app-icon name="wifi-off" />
     <p>
       <strong>Sin conexión con el servidor.</strong>
-      Mostrando la copia local{{ datos.copiaDel() ? ' del ' + (datos.copiaDel() | date: 'd MMM, HH:mm') : '' }} · modo solo lectura.
+      Los datos se leen siempre de la base de datos: reintente cuando la API esté disponible.
     </p>
     <button type="button" class="btn btn--sm" (click)="reintentar()" [disabled]="datos.cargando()">
       <app-icon name="refresh" /> Reintentar

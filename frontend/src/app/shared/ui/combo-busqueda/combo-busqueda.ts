@@ -320,7 +320,10 @@ export class ComboBusqueda implements ControlValueAccessor {
       case 'Enter': {
         if (!this.abierto()) return;
         e.preventDefault(); // no enviar el formulario
-        const o = this.resultados()[this.activa()];
+        // Si se escribió antes de que llegaran las opciones (carga asíncrona desde la API),
+        // no hay opción activa: Enter elige la primera coincidencia.
+        const i = this.activa() >= 0 && this.activa() < n ? this.activa() : 0;
+        const o = this.resultados()[i];
         if (o) this.elegir(o);
         return;
       }

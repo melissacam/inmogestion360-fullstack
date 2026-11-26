@@ -21,7 +21,7 @@ const args = Object.fromEntries(
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(RAIZ, 'docs/ejemplos');
 const WEB = args.web ?? 'http://localhost:4200';
-const API = args.api ?? 'http://localhost:3000/api';
+const API = args.api ?? 'http://localhost:3000/api/v1';
 
 const PDF = { format: 'A4', preferCSSPageSize: true, printBackground: false };
 
@@ -41,7 +41,7 @@ async function esperarVista(page, selector) {
 }
 
 const idDe = async (referencia) => {
-  const { data } = await (await fetch(`${API}/inmuebles`)).json();
+  const { data } = await (await fetch(`${API}/inmuebles?limit=100`)).json();
   const i = data.find((x) => x.referencia === referencia);
   if (!i) throw new Error(`No existe ${referencia}: ¿se ejecutó npm run seed?`);
   return i._id;

@@ -5,8 +5,15 @@ import { ApiError } from '../models';
 import { ToastService } from '../services/toast.service';
 import { SIN_TOAST } from './http-context';
 
+/**
+ * Cuerpo de error del backend NestJS: `{ statusCode, error, code, message, details?, path, timestamp }`.
+ * (Se acepta también el formato anidado `{ error: { code, message, details } }` de la Fase 1.)
+ */
 interface CuerpoError {
-  error?: { code?: string; message?: string; details?: unknown };
+  code?: string;
+  message?: string | string[];
+  details?: unknown;
+  error?: string | { code?: string; message?: string; details?: unknown };
 }
 
 const TITULOS: Record<number, string> = {
@@ -18,8 +25,12 @@ const TITULOS: Record<number, string> = {
 /** Convierte cualquier HttpErrorResponse en un ApiError coherente. */
 export function normalizarError(err: HttpErrorResponse): ApiError {
   const cuerpo = (typeof err.error === 'object' ? err.error : null) as CuerpoError | null;
-  const api = cuerpo?.error;
-  if (api?.code) return new ApiError(err.status, api.code, api.message ?? 'Error inesperado', api.details);
+  const anidado = typeof cuerpo?.error === 'object' ? cuerpo.error : null;
+  if (anidado?.code) return new ApiError(err.status, anidado.code, anidado.message ?? 'Error inesperado', anidado.details);
+  if (cuerpo?.code) {
+    const mensaje = Array.isArray(cuerpo.message) ? cuerpo.message.join('; ') : cuerpo.message;
+    return new ApiError(err.status, cuerpo.code, mensaje ?? 'Error inesperado', cuerpo.details);
+  }
 
   // Sin cuerpo JSON del backend: red caída, proxy sin destino (5xx del dev-server) o timeout.
   if (err.status === 0 || err.status >= 500) {

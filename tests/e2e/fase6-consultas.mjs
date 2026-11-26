@@ -3,8 +3,15 @@
 import { chromium } from 'playwright-core';
 
 const WEB = 'http://localhost:4200';
-const API = 'http://localhost:3000/api';
-const api = async (r) => (await (await fetch(API + r)).json()).data;
+const API = 'http://localhost:3000/api/v1';
+/** Listados: la API pagina (10 por defecto); como el frontend, se pide la colección completa. */
+const COLECCIONES = ['/oficinas', '/propietarios', '/clientes', '/inmuebles', '/visitas'];
+const conLimite = (r) => {
+  const [ruta, qs = ''] = r.split('?');
+  if (!COLECCIONES.includes(ruta) || new URLSearchParams(qs).has('limit')) return r;
+  return r + (qs ? '&' : '?') + 'limit=100';
+};
+const api = async (r) => (await (await fetch(API + conLimite(r))).json()).data;
 
 let ok = 0;
 let fallos = 0;

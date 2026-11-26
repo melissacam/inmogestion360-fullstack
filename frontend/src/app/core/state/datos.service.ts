@@ -17,12 +17,8 @@ export class DatosService {
 
   readonly cargando = computed(() => this.todos.some((s) => s.cargando()));
   readonly listo = computed(() => this.todos.every((s) => s.cargado()));
-  /** Algún store sirve datos de la caché local → la app entera pasa a solo lectura. */
+  /** Algún store no pudo cargar por falta de conexión → aviso global y escritura bloqueada. */
   readonly soloLectura = computed(() => this.todos.some((s) => s.soloLectura()));
-  readonly copiaDel = computed(() => {
-    const fechas = this.todos.filter((s) => s.soloLectura()).map((s) => s.sincronizadoEn() ?? '');
-    return fechas.sort()[0] || null;
-  });
 
   async cargarTodo(forzar = false): Promise<void> {
     await Promise.allSettled(this.todos.map((s) => s.cargar(forzar)));

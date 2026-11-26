@@ -23,3 +23,6 @@ Thumbs.db
 # Archivos subidos por la API (Fase 2)
 uploads/
 backend/uploads/
+
+# Caché de compilación incremental de TypeScript
+*.tsbuildinfo
