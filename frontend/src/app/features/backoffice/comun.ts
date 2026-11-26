@@ -71,6 +71,10 @@ export class Avisos {
     this.snack.open(mensaje, 'Cerrar', { duration: 3500, panelClass: 'snack-ok' });
   }
 
+  aviso(mensaje: string): void {
+    this.snack.open(mensaje, 'Cerrar', { duration: 5000, panelClass: 'snack-error' });
+  }
+
   error(e: unknown): void {
     const err = e instanceof ApiError ? e : null;
     const campos = err ? Object.values(err.erroresPorCampo) : [];

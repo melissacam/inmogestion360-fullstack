@@ -14,10 +14,10 @@ Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actuali
 | B | Auth JWT, usuarios, roles, guards, bcrypt, throttler; login, guardas y menú por rol en el front | ✅ Completa (26-nov-2026) | `feat(fase-b)` |
 | C | Arrendatarios (CRUD + historial), contratos (activar/renovar/finalizar/cancelar en transacción), solapamiento 409, estado del inmueble; esquemas de pagos y garantías (cuotas y garantía se generan al activar) | ✅ Completa (26-nov-2026) | `feat(fase-c)` |
 | D | Pagos (`/pagos`, abonos ≤ saldo, vencido calculado al consultar) y garantías (`/garantias`, descuentos con justificación, devoluciones ≤ saldo, historial) | ✅ Completa (26-nov-2026) | `feat(fase-d)` |
-| E | Imágenes por API (multipart, formato y tamaño) | ⏳ Siguiente | |
-| F | Back Office con Angular Material + portal del arrendatario | Pendiente | |
-| G | Dashboard administrativo, consultas 13.1, reportes Excel | Pendiente | |
-| H | Semilla con mínimos, Postman + newman, e2e, README, GitHub, informe, guía de sustentación, capturas | Pendiente | |
+| E | Imágenes por API (`/inmuebles/:id/imagenes`: jpg/png/webp con firma real, 5 MB, principal, borrar) servidas en `/uploads` | ✅ Completa (26-nov-2026) | `feat(fase-e)` |
+| F | Back Office `/admin` con Angular Material (sidenav, mat-table con paginación del servidor, diálogos, datepicker, snackbar, chips, confirmaciones) + portal del arrendatario en `/mi-cuenta` | ✅ Completa (26-nov-2026) | `feat(fase-f)` |
+| G | `GET /dashboard` (KPIs + 5 series), `/consultas/*` (10 casos 13.1), `/reportes/:tipo/excel` (exceljs, 6 reportes); pantallas en el Back Office | ✅ Completa (26-nov-2026) | `feat(fase-g)` |
+| H | Semilla con mínimos, Postman, README, GitHub (comandos), informe breve + diagrama PNG, ~15 capturas | ⏳ Siguiente | |
 
 ## Decisiones tomadas
 
@@ -74,6 +74,6 @@ Usuarios de la semilla (contraseñas = `SEED_PASSWORD_*` de `backend/.env`, no s
 
 ## Próximo paso
 
-**Fase E — Imágenes**: `POST /inmuebles/:id/imagenes` (multer, jpg/png/webp, 5 MB), listar, eliminar, marcar principal; `uploads/` servido como estático; componente de subida en la ficha del inmueble.
+**Fase H**: semilla ampliada (25 inmuebles, 10 propietarios, 5 oficinas, 15 arrendatarios, 20 contratos, ≥60 pagos, 20 visitas, 6 usuarios; arrendatario1/2 enlazados), contraseñas de la semilla más fuertes en `backend/.env`, colección Postman en `docs/postman/`, README, `INFORME_TECNICO.md` breve, diagrama de clases PNG, capturas en `docs/capturas/fase2/` y comandos git para subir a GitHub (la usuaria crea el repo vacío `inmogestion360-fullstack` en la cuenta melissacam).
 
-Notas C/D: renovar = contrato nuevo activo enlazado (`contratoAnteriorId`) + el anterior finalizado; la garantía con saldo se traslada. Al finalizar/cancelar se borran las cuotas futuras sin abonos. `GET /arrendatarios/mi-historial` (rol arrendatario) alimenta el portal. Prueba rápida C+D: script `flujo.mjs` (fuera del repo) → 19/19 OK.
+Notas C–G: renovar = contrato nuevo activo enlazado (`contratoAnteriorId`) + el anterior finalizado; la garantía con saldo se traslada. Al finalizar/cancelar se borran las cuotas futuras sin abonos. `GET /arrendatarios/mi-historial` alimenta el portal. Verificación rápida del Back Office: `node scripts/revisar-backoffice.mjs` (con `npm run dev`).

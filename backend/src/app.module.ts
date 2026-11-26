@@ -12,6 +12,9 @@ import { validarEntorno, type VariablesEntorno } from './config/entorno.js';
 import { ModelosModule } from './database/modelos.module.js';
 import { EstadisticasModule } from './estadisticas/estadisticas.module.js';
 import { ImagenesModule } from './imagenes/imagenes.module.js';
+import { ConsultasModule } from './consultas/consultas.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
+import { ReportesModule } from './reportes/reportes.module.js';
 import { InmueblesModule } from './inmuebles/inmuebles.module.js';
 import { OficinasModule } from './oficinas/oficinas.module.js';
 import { PropietariosModule } from './propietarios/propietarios.module.js';
@@ -50,6 +53,9 @@ export const InfraestructuraModules = [
     PagosModule,
     GarantiasModule,
     ImagenesModule,
+    DashboardModule,
+    ConsultasModule,
+    ReportesModule,
   ],
 })
 export class AppModule {}
