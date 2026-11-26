@@ -18,6 +18,8 @@ interface CuerpoError {
 
 const TITULOS: Record<number, string> = {
   400: 'Datos no válidos',
+  403: 'Acceso restringido',
+  429: 'Demasiados intentos',
   404: 'No encontrado',
   409: 'Operación no permitida',
 };
@@ -50,7 +52,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((e: unknown) => {
       if (!(e instanceof HttpErrorResponse)) return throwError(() => e);
       const error = normalizarError(e);
-      if (!req.context.get(SIN_TOAST)) {
+      if (!req.context.get(SIN_TOAST) && error.status !== 401) {
         const detalle = error.status === 400 ? resumenCampos(error) : '';
         toast.error(error.message + detalle, TITULOS[error.status] ?? (error.sinConexion ? 'Sin conexión' : 'Error'));
       }

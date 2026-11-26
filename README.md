@@ -2,7 +2,15 @@
 
 Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas en varios cantones del Ecuador: catálogo, mantenimiento (CRUD), agenda de visitas, consultas avanzadas, dashboard en tiempo real y reportes imprimibles. Angular 22 + **NestJS 12** + MongoDB Atlas.
 
-> **Fase 2 Full Stack: en curso.** Ya completada: Fase A (backend reescrito en NestJS, API en `/api/v1`, Swagger en `/api/docs`, base `inmogestion360_fs`). El resto del README describe todavía la Fase 1 y se reescribe en la Fase H. Avance y decisiones: [`docs/PROGRESO_FASE2.md`](docs/PROGRESO_FASE2.md) · backend: [`backend/README.md`](backend/README.md).
+> **Fase 2 Full Stack: en curso.** Completadas: **Fase A** (backend reescrito en NestJS, API en `/api/v1`, Swagger en `/api/docs`, base `inmogestion360_fs`) y **Fase B** (login con JWT, roles admin / agente / arrendatario, guardas y menú según rol; el catálogo sigue siendo público). El resto del README describe todavía la Fase 1 y se reescribe en la Fase H.
+>
+> **Usuarios de demostración** (los crea `npm run seed`; las contraseñas son las definidas en `backend/.env`, **entre comillas**, y no se publican en el repositorio):
+>
+> | Rol | Correo | Contraseña (`backend/.env`) |
+> |---|---|---|
+> | Administrador | `admin@inmogestion360.ec` · `gerencia@inmogestion360.ec` | `SEED_PASSWORD_ADMIN` |
+> | Agente (OF-MCH / OF-GYE) | `agente.machala@inmogestion360.ec` · `agente.guayaquil@inmogestion360.ec` | `SEED_PASSWORD_AGENTE` |
+> | Arrendatario | `arrendatario1@inmogestion360.ec` · `arrendatario2@inmogestion360.ec` | `SEED_PASSWORD_ARRENDATARIO` | Avance y decisiones: [`docs/PROGRESO_FASE2.md`](docs/PROGRESO_FASE2.md) · backend: [`backend/README.md`](backend/README.md).
 
 - **Informe técnico:** [`docs/INFORME_TECNICO.md`](docs/INFORME_TECNICO.md) (arquitectura, matriz de cumplimiento, decisiones)
 - **Guía de demostración:** [`docs/GUIA_DEMO.md`](docs/GUIA_DEMO.md)

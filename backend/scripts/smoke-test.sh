@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pruebas de humo de la API NestJS con curl (reglas de la Fase 1 + paginación, Swagger y formato de error de la Fase 2).
-# Requiere la API en marcha y la semilla cargada.
+# Requiere la API en marcha y la semilla cargada. Inicia sesión como admin de la semilla (contraseña leída
+# de backend/.env, nunca impresa) y envía el Bearer en todas las peticiones.
 #   bash scripts/smoke-test.sh            (al terminar: npm run seed para restaurar los datos)
 API="${API:-http://localhost:3000/api/v1}"
 RAIZ="${API%/api/v1}"
@@ -33,6 +34,29 @@ check() {
 }
 
 ERR='(o.code ? o.code + ": " + o.message : "")'
+
+# ── Sesión (Fase B) ──
+ENV_FILE="$(cd "$(dirname "$0")/.." && pwd)/.env"
+TOKEN=$(ENV_FILE="$ENV_FILE" API="$API" node -e "
+process.loadEnvFile(process.env.ENV_FILE);
+fetch(process.env.API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: 'admin@inmogestion360.ec', password: process.env.SEED_PASSWORD_ADMIN }) })
+  .then((r) => r.json()).then((o) => console.log(o.data?.accessToken ?? ''));")
+if [ -z "$TOKEN" ]; then echo "✘ No se pudo iniciar sesión como admin (¿semilla cargada y SEED_PASSWORD_ADMIN en .env?)"; exit 1; fi
+# Toda llamada a curl lleva el token; `command curl` la hace sin él.
+curl() { command curl -H "Authorization: Bearer $TOKEN" "$@"; }
+
+echo "== Fase B: autenticación y roles =="
+# anon PATH → petición SIN token (deja $CODE y $BODY como req)
+anon() { BODY=$(command curl -s "$API$1" -w $'\n%{http_code}'); CODE=${BODY##*$'\n'}; BODY=${BODY%$'\n'*}; }
+anon /clientes
+check "sin token → 401" 401 "$ERR"
+req POST /auth/login '{"email":"admin@inmogestion360.ec","password":"Incorrecta#2026"}'
+check "contraseña incorrecta → 401 genérico" 401 "$ERR"
+req GET /auth/me;        check "GET /auth/me (admin)" 200 'o.data.email+" · "+o.data.rol'
+anon "/inmuebles?limit=1"
+check "catálogo público sin token (sin propietario)" 200 '"propietarioId" in o.data[0] ? "EXPONE propietario" : "sin propietario"'
+req GET /usuarios;       check "GET /usuarios (admin)" 200 'o.meta.total+" usuarios · "+o.data.map(u=>u.rol).join(",")'
 
 echo "== Listados =="
 req GET /health;        check "health" 200 'o.data.db'

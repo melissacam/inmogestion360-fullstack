@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Propietario } from '../../../core/models';
+import { AuthService } from '../../../core/auth/auth.service';
 import { DatosService } from '../../../core/state/datos.service';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -72,7 +73,10 @@ import { iniciales } from '../mantenimiento-utils';
                 </td>
                 <td class="cell-actions">
                   <a class="icon-btn" [routerLink]="[f.p._id, 'editar']" [attr.aria-label]="'Editar a ' + f.p.nombres + ' ' + f.p.apellidos" title="Editar" [class.is-disabled]="datos.soloLectura()"><app-icon name="pencil" /></a>
-                  <button type="button" class="icon-btn icon-btn--danger" (click)="eliminar(f.p)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Eliminar a ' + f.p.nombres + ' ' + f.p.apellidos" title="Eliminar"><app-icon name="trash" /></button>
+                  <!-- Bajas: sólo administradores (el servidor responde 403 al agente) -->
+                  @if (auth.esAdmin()) {
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="eliminar(f.p)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Eliminar a ' + f.p.nombres + ' ' + f.p.apellidos" title="Eliminar"><app-icon name="trash" /></button>
+                  }
                 </td>
               </tr>
             }
@@ -84,6 +88,7 @@ import { iniciales } from '../mantenimiento-utils';
 })
 export class PropietariosLista {
   protected readonly datos = inject(DatosService);
+  protected readonly auth = inject(AuthService);
   private readonly bajas = inject(BajasService);
   protected readonly q = signal('');
 

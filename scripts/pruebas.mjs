@@ -18,6 +18,7 @@ const SUITES = [
   { nombre: 'fase6-consultas', cmd: 'node tests/e2e/fase6-consultas.mjs' },
   { nombre: 'fase7-dashboard', cmd: 'node tests/e2e/fase7-dashboard.mjs' },
   { nombre: 'fase8-reportes', cmd: 'node tests/e2e/fase8-reportes.mjs' },
+  { nombre: 'faseB-auth', cmd: 'node tests/e2e/faseB-auth.mjs' },
 ].filter((s) => !solo || s.nombre.startsWith(solo));
 
 const ejecutar = (cmd) => spawnSync(cmd, { cwd: RAIZ, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

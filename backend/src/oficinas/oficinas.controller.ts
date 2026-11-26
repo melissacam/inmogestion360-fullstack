@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public, Roles } from '../auth/decoradores.js';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiDatosLibres, ApiErrores, ApiPaginado } from '../common/swagger.js';
 import { ActualizarOficinaDto, CrearOficinaDto, OficinasQueryDto, ReasignarOficinaDto } from './dto/oficina.dto.js';
@@ -12,6 +13,7 @@ export class OficinasController {
   constructor(private readonly oficinas: OficinasService) {}
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'Listar oficinas (paginado, filtro por ciudad, búsqueda libre y orden)' })
   @ApiPaginado(Oficina)
   @ApiErrores(400)
@@ -20,6 +22,7 @@ export class OficinasController {
   }
 
   @Get(':id')
+  @Public()
   @ApiOperation({ summary: 'Obtener una oficina' })
   @ApiDatos(Oficina)
   @ApiErrores(400, 404)
@@ -28,6 +31,7 @@ export class OficinasController {
   }
 
   @Post()
+  @Roles('admin')
   @ApiOperation({ summary: 'Crear una oficina (código único OF-XXX)' })
   @ApiDatos(Oficina, 201, 'Oficina creada')
   @ApiErrores(400, 409)
@@ -36,6 +40,7 @@ export class OficinasController {
   }
 
   @Put(':id')
+  @Roles('admin')
   @ApiOperation({ summary: 'Actualizar una oficina (reemplazo completo)' })
   @ApiDatos(Oficina)
   @ApiErrores(400, 404, 409)
@@ -44,6 +49,7 @@ export class OficinasController {
   }
 
   @Delete(':id')
+  @Roles('admin')
   @ApiOperation({ summary: 'Eliminar una oficina', description: 'Regla 6: 409 INTEGRITY si es responsable o custodia de llaves de algún inmueble.' })
   @ApiDatosLibres('Oficina eliminada', { _id: '665f…', codigo: 'OF-MCH' })
   @ApiErrores(400, 404, 409)
@@ -52,6 +58,7 @@ export class OficinasController {
   }
 
   @Post(':id/reasignar')
+  @Roles('admin')
   @HttpCode(200)
   @ApiOperation({ summary: 'Reasignar en bloque los inmuebles de una oficina a otra (transacción)' })
   @ApiDatosLibres('Resultado de la reasignación', { origen: 'OF-MCH', destino: 'OF-PSJ', responsableReasignados: 3, llavesReasignadas: 1 })

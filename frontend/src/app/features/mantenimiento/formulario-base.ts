@@ -83,6 +83,15 @@ export abstract class FormularioBase<T extends Entidad, TDatos> implements ConCa
         this.form.markAsUntouched();
       });
     });
+
+    // Los validadores de unicidad (cédula, código…) consultan la lista del store: si ésta llega
+    // de la API después de que el usuario escribiera, se revalidan los campos ya editados.
+    effect(() => {
+      this.store.items();
+      untracked(() => {
+        for (const c of Object.values(this.form.controls)) if (c.dirty) c.updateValueAndValidity();
+      });
+    });
   }
 
   tieneCambiosSinGuardar(): boolean {

@@ -4,7 +4,7 @@
 
     <ul class="navbar__links" #lista>
       <li class="navbar__indicator" #indicador role="presentation" aria-hidden="true"></li>
-      @for (item of items; track item.ruta; let i = $index) {
+      @for (item of items(); track item.ruta; let i = $index) {
         <li>
           <a
             #enlace
@@ -41,6 +41,20 @@
         }
       </a>
       <app-theme-toggle />
+      @if (auth.usuario(); as u) {
+        <a class="navbar__user" routerLink="/mi-cuenta" [attr.aria-label]="'Mi cuenta: ' + u.nombres + ', ' + etiquetaRol[u.rol]" [title]="u.email">
+          <span class="navbar__avatar" aria-hidden="true">{{ iniciales(u.nombres) }}</span>
+          <span class="navbar__user-txt">
+            <strong>{{ u.nombres }}</strong>
+            <small class="navbar__rol" [attr.data-rol]="u.rol">{{ etiquetaRol[u.rol] }}</small>
+          </span>
+        </a>
+        <button type="button" class="icon-btn navbar__salir" (click)="auth.cerrarSesion()" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <app-icon name="log-out" />
+        </button>
+      } @else {
+        <a class="btn btn--primary btn--sm navbar__login" routerLink="/login"><app-icon name="log-in" /> <span>Iniciar sesión</span></a>
+      }
     </div>
   </nav>
 </header>

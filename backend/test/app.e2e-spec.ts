@@ -1,6 +1,7 @@
 /**
  * Pruebas e2e de la Fase A (Vitest + supertest) contra la app NestJS completa y la base de `backend/.env`.
  * Sólo lectura: no modifican datos (requieren la semilla cargada: `npm run seed`).
+ * Las rutas protegidas se llaman con el token del administrador de la semilla (contraseña tomada de .env).
  */
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -14,11 +15,15 @@ const CAMPOS_ERROR = ['statusCode', 'error', 'code', 'message', 'path', 'timesta
 describe('API InmoGestión 360 (e2e · Fase A)', () => {
   let app: INestApplication<App>;
   const api = () => request(app.getHttpServer());
+  let token = '';
+  const auth = () => ({ Authorization: `Bearer ${token}` });
 
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = configurarApp(modulo.createNestApplication()) as INestApplication<App>;
     await app.init();
+    const r = await api().post('/api/v1/auth/login').send({ email: 'admin@inmogestion360.ec', password: process.env.SEED_PASSWORD_ADMIN });
+    token = r.body.data.accessToken;
   }, 30_000);
 
   afterAll(async () => {
@@ -74,6 +79,7 @@ describe('API InmoGestión 360 (e2e · Fase A)', () => {
   it('cuerpo inválido al crear → 400 con errores por campo en español', async () => {
     const r = await api()
       .post('/api/v1/propietarios')
+      .set(auth())
       .send({ cedula: '123', nombres: '', apellidos: 'X', telefono: 'abc', email: 'no-mail', direccion: 'x' })
       .expect(400);
     const campos = r.body.details.map((d: { campo: string }) => d.campo);
@@ -82,7 +88,7 @@ describe('API InmoGestión 360 (e2e · Fase A)', () => {
 
   it('regla 6: no se elimina una oficina con inmuebles → 409 INTEGRITY', async () => {
     const oficinas = await api().get('/api/v1/oficinas?q=OF-MCH').expect(200);
-    const r = await api().delete(`/api/v1/oficinas/${oficinas.body.data[0]._id}`).expect(409);
+    const r = await api().delete(`/api/v1/oficinas/${oficinas.body.data[0]._id}`).set(auth()).expect(409);
     expect(r.body.code).toBe('INTEGRITY');
   });
 
@@ -92,7 +98,7 @@ describe('API InmoGestión 360 (e2e · Fase A)', () => {
   });
 
   it('estadísticas calculadas con agregaciones', async () => {
-    const r = await api().get('/api/v1/estadisticas').expect(200);
+    const r = await api().get('/api/v1/estadisticas').set(auth()).expect(200);
     expect(r.body.data.inmuebles.total).toBeGreaterThan(0);
     expect(Array.isArray(r.body.data.porOficina)).toBe(true);
   });

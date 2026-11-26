@@ -2,10 +2,12 @@ import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/co
 import { InjectConnection } from '@nestjs/mongoose';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Connection } from 'mongoose';
+import { Public } from '../auth/decoradores.js';
 
 const ESTADOS_BD = ['desconectado', 'conectado', 'conectando', 'desconectando'] as const;
 
 @ApiTags('Salud')
+@Public()
 @Controller('health')
 export class SaludController {
   constructor(@InjectConnection() private readonly conexion: Connection) {}

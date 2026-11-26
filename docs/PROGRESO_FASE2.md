@@ -11,8 +11,8 @@ Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actuali
 | Fase | Contenido | Estado | Commit |
 |---|---|---|---|
 | A | Backend NestJS (config, Mongoose, ValidationPipe, filtro de errores, Swagger, paginación) + migración de los módulos de la Fase 1; front de la Fase 1 funcionando contra `/api/v1` | ✅ Completa (26-nov-2026) | `feat(fase-a)` |
-| B | Auth JWT, usuarios, roles, guards, bcrypt, throttler; login y guardas en el front | ⏳ Siguiente | |
-| C | Arrendatarios, contratos (activar/renovar/finalizar/cancelar), disponibilidad, transacciones | Pendiente | |
+| B | Auth JWT, usuarios, roles, guards, bcrypt, throttler; login, guardas y menú por rol en el front | ✅ Completa (26-nov-2026) | `feat(fase-b)` |
+| C | Arrendatarios, contratos (activar/renovar/finalizar/cancelar), disponibilidad, transacciones | ⏳ Siguiente | |
 | D | Pagos (abonos parciales, vencidos) y garantías con movimientos | Pendiente | |
 | E | Imágenes por API (multipart, formato y tamaño) | Pendiente | |
 | F | Back Office con Angular Material + portal del arrendatario | Pendiente | |
@@ -35,25 +35,43 @@ Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actuali
 | Front: `CrudApi.listar()` recorre las páginas (`limit=100`); `listarPagina()` para el Back Office | Los stores con signals de la Fase 1 trabajan con la colección completa |
 | Se retira la caché offline de datos de negocio | Enunciado §0: la BD es la única fuente de verdad. Aviso «Sin conexión» sin datos; se borran las claves `ig360:cache:*` |
 | Corrección en `combo-busqueda`: Enter elige la primera coincidencia si no hay opción activa | Fallo latente de la Fase 1 que aparecía al escribir antes de que llegaran los datos de la API |
+| **Fase B:** JWT HS256 (`sub`, `rol`, `oficinaId?`, `arrendatarioId?`), 8 h; bcrypt coste 12 | Enunciado (coste ≥ 10) |
+| Política de contraseñas ≥ 12 con mayúscula, minúscula, número y símbolo (también para la semilla) | Pedido por la usuaria; validado en DTO y en el front |
+| Throttler de login: 5/min por **IP + correo** | Frena fuerza bruta por cuenta sin bloquear a toda la red del aula |
+| Ruta protegida sin `@Roles()` → sólo personal (admin/agente) | Seguro por defecto: el arrendatario nunca entra en un recurso nuevo por omisión |
+| `JwtStrategy` recarga el usuario de la BD en cada petición | Desactivar un usuario corta su acceso al instante |
+| Catálogo (`GET /inmuebles`, `/inmuebles/:id`) y oficinas en lectura: públicos; sin `propietarioId`/`propietario` para anónimos y arrendatarios | Enunciado: catálogo público; el propietario es dato personal |
+| Token en memoria (signal) + `sessionStorage` | Sobrevive a F5, muere al cerrar la pestaña; justificado en el informe (frente a localStorage y cookie httpOnly) |
+| Usuarios en Mantenimiento › Usuarios (sólo admin) | Demuestra el menú por rol ya en la Fase B; el Back Office Material llega en la Fase F |
+| `.env`: contraseñas **entre comillas** | dotenv trata `#` sin comillas como comentario (documentado en `.env.example`) |
+| `tsconfig.build.json` con `incremental: false` | Un `.tsbuildinfo` desfasado con `deleteOutDir` dejaba `dist/` vacío |
+| E2E de Playwright de la Fase 1 se ejecutan como admin (`tests/e2e/sesion.mjs`) | La API exige JWT; la contraseña se lee de `backend/.env` sin imprimirse |
+| Carreras de carga corregidas en el front: Enter en `combo-busqueda` antes de que lleguen las opciones; revalidación de unicidad al cargar el store (`FormularioBase`); botón «Abrir ficha» con signal | Los datos llegan algo más tarde con la sesión (recarga de stores + verificación del usuario por petición) |
+| Al ejecutar `npm run pruebas` varias veces seguidas, el throttler puede devolver 429 al login del admin | Es el comportamiento pedido (5/min por IP+correo): esperar 1 minuto entre baterías |
 
 ## Cómo verificar (estado actual)
 
 ```bash
 npm run build                      # backend (nest build) + frontend (ng build)
 npm run check:db                   # conexión a inmogestion360_fs
-npm run seed                       # 4 oficinas · 6 propietarios · 8 clientes · 18 inmuebles · 15 visitas (semilla de la Fase 1)
-npm run test:e2e                   # e2e NestJS (Vitest + supertest): 11/11
-npm run dev                        # en otra terminal: npm run pruebas → 319 OK · 0 fallidas
+npm run seed                       # 4 oficinas · 6 propietarios · 8 clientes · 18 inmuebles · 15 visitas · 6 usuarios
+npm run test:e2e                   # e2e NestJS (Vitest + supertest): 27/27 (Fase A + auth)
+npm run dev                        # en otra terminal: npm run pruebas → 372 OK · 0 fallidas
 ```
 
 Resultado al cerrar la Fase A: humo de la API 69 · fase2-4 45 · fase5 51 · fase6 55 · fase7 45 · fase8 54 → **319 OK · 0 fallidas**.
 
+Resultado al cerrar la Fase B: humo de la API 74 · fase2-4 45 · fase5 51 · fase6 55 · fase7 45 · fase8 54 · **faseB-auth 48** → **372 OK · 0 fallidas**; e2e NestJS (Vitest) **27/27**.
+
+Usuarios de la semilla (contraseñas = `SEED_PASSWORD_*` de `backend/.env`, no se escriben aquí): `admin@` y `gerencia@` (admin) · `agente.machala@` (OF-MCH) y `agente.guayaquil@` (OF-GYE) · `arrendatario1@` y `arrendatario2@` — todos `@inmogestion360.ec`.
+
 ## Pendientes conocidos (para fases posteriores)
 
-- **Fase B:** `JwtAuthGuard` global con `@Public()` (login, salud, catálogo público), `RolesGuard`, usuarios, throttler en `/auth/login`. El botón *Authorize* de Swagger ya está configurado. El front necesitará interceptor Bearer, login y guardas.
+- **Fase C:** enlazar `arrendatario1@`/`arrendatario2@` con su ficha (`arrendatarioId`); aplicar `filtroPorArrendatario` / `asegurarAccesoArrendatario` (`backend/src/auth/alcance.ts`) en contratos; `@Roles` de arrendatarios y contratos según la tabla del informe.
+- **Fase F:** el portal `/mi-cuenta` ya existe (perfil + contraseña): añadir contratos, estado de cuenta, pagos y garantía. La gestión de usuarios pasa al Back Office con Angular Material.
 - **Fase H:** reescribir el README completo (todavía describe dependencias de la Fase 1), completar la justificación de tecnologías del informe y adaptar `scripts/capturas.mjs` (la escena «modo sin conexión» aún asume la caché de la Fase 1).
 - Avisos de oxlint `no-misused-spread` en servicios (DTO → objeto plano para Mongoose): son intencionados.
 
 ## Próximo paso
 
-**Fase B — Autenticación y autorización**: módulos `auth` y `usuarios` (bcrypt, JWT con `sub`, `rol`, `oficinaId?`, `arrendatarioId?`), `GET /auth/me`, cambio de contraseña, guards y decoradores, throttler; en el front: página de login, interceptor Bearer con redirección en 401, guardas por rol, menú según rol y cierre de sesión (token en memoria + sessionStorage).
+**Fase C — Arrendatarios, contratos y disponibilidad**: CRUD de arrendatarios (identificación ecuatoriana o pasaporte, referencias), contratos con código `CTR-2026-0001`, canon pactado, estados `pendiente/activo/finalizado/cancelado` y acciones activar / renovar / finalizar / cancelar en **transacciones**, sin solapamiento de contratos por inmueble (409), estado del inmueble sincronizado; enlazar los 2 usuarios arrendatarios; filtro por `arrendatarioId` del token (403 si es ajeno).

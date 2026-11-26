@@ -10,6 +10,7 @@ import {
   TONO_ESTADO_VISITA,
   type Visita,
 } from '../../core/models';
+import { AuthService } from '../../core/auth/auth.service';
 import { DatosService } from '../../core/state/datos.service';
 import { nombreCompleto } from '../../core/state/stores';
 import { admiteVisitas, caracteristicasDe, equipamientoDe, imagenesDe } from '../../core/utils/inmueble-vista';
@@ -37,6 +38,7 @@ const MINIATURAS = 4;
 })
 export class InmuebleDetalle {
   protected readonly datos = inject(DatosService);
+  protected readonly auth = inject(AuthService);
   readonly id = input.required<string>();
 
   protected readonly etiquetaTipo = ETIQUETA_TIPO;

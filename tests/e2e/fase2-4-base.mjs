@@ -1,6 +1,7 @@
 // Prueba E2E de las Fases 2–4 (sin capturas): base de la app, mantenimiento y catálogo.
 // Requiere API + web en marcha y la semilla recién cargada. Se ejecuta con `npm run pruebas`.
 import { chromium } from 'playwright-core';
+import { autenticar } from './sesion.mjs'; // Fase B: API con JWT → se ejecuta como admin
 
 const WEB = 'http://localhost:4200';
 const API = 'http://localhost:3000/api/v1';
@@ -37,6 +38,7 @@ const visitas = await api('/visitas');
 const mch2 = inmuebles.find((i) => i.referencia === 'INM-MCH-002');
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
+autenticar(browser);
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-EC', reducedMotion: 'reduce' });
 const page = await ctx.newPage();
 page.setDefaultTimeout(30000);

@@ -30,7 +30,7 @@ import { Icon } from '../../shared/ui/icon/icon';
         <h1>Esta página no existe</h1>
         <p class="muted">La dirección que buscas no está en InmoGestión 360. Puede que el enlace sea antiguo o tenga un error.</p>
         <div class="nf__actions">
-          <a routerLink="/dashboard" class="btn btn--primary"><app-icon name="home" /> Ir al inicio</a>
+          <a routerLink="/" class="btn btn--primary"><app-icon name="home" /> Ir al inicio</a>
           <button type="button" class="btn" (click)="volver()"><app-icon name="arrow-left" /> Volver atrás</button>
         </div>
       </section>
@@ -72,6 +72,6 @@ export class NotFound {
 
   protected volver(): void {
     if (history.length > 1) this.location.back();
-    else void this.router.navigateByUrl('/dashboard');
+    else void this.router.navigateByUrl('/');
   }
 }

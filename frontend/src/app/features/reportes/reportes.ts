@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe, DecimalPipe, Location, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ETIQUETA_TIPO } from '../../core/models';
@@ -75,6 +75,8 @@ export class Reportes {
 
   // ── Ficha ──
   protected readonly selectorFicha = new FormControl<string | null>(null);
+  /** Como signal: la plantilla OnPush se actualiza también si el valor cambia fuera de un evento del usuario. */
+  protected readonly fichaElegida = toSignal(this.selectorFicha.valueChanges, { initialValue: this.selectorFicha.value });
   protected readonly opcionesInmuebles = computed<OpcionCombo[]>(() =>
     this.datos.inmuebles.items().map((i) => ({
       id: i._id,

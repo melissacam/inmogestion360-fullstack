@@ -153,3 +153,68 @@
   text-align: center;
   box-shadow: 0 0 0 2px var(--c-surface);
 }
+
+// ── Sesión (Fase B): usuario + rol visibles, cerrar / iniciar sesión ──
+.navbar__user {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: 220px;
+  padding: 3px 12px 3px 3px;
+  border-radius: var(--r-pill);
+  color: var(--c-text);
+  text-decoration: none;
+  transition: background-color var(--dur) var(--ease);
+  &:hover {
+    background: var(--c-accent-soft);
+  }
+  @include hasta-tablet {
+    padding-right: 3px;
+  }
+}
+.navbar__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--c-accent), var(--c-lavender));
+  color: var(--c-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.navbar__user-txt {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+  strong {
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    font-weight: 620;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @include hasta-tablet {
+    @include visually-hidden;
+  }
+}
+.navbar__rol {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-accent-strong);
+  &[data-rol='admin'] {
+    color: var(--c-warning-text);
+  }
+  &[data-rol='arrendatario'] {
+    color: var(--c-success-text);
+  }
+}
+.navbar__login {
+  @include mobile {
+    span {
+      @include visually-hidden;
+    }
+  }
+}

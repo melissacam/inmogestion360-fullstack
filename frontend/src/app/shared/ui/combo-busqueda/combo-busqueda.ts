@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, forwardRef, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, input, signal, untracked } from '@angular/core';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 import { normalizar, terminos } from '../../../core/utils/texto';
 import { Icon } from '../icon/icon';
@@ -229,6 +229,9 @@ export class ComboBusqueda implements ControlValueAccessor {
   protected readonly activa = signal(-1);
   protected readonly deshabilitado = signal(false);
 
+  /** Enter pulsado mientras las opciones aún se cargan desde la API: se elige la primera coincidencia al llegar. */
+  private readonly enterPendiente = signal(false);
+
   private onChange: (v: string | null) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
@@ -249,6 +252,18 @@ export class ComboBusqueda implements ControlValueAccessor {
   });
   protected readonly resultados = computed(() => this.coincidencias().slice(0, MAX_RESULTADOS));
   protected readonly ocultos = computed(() => this.coincidencias().length - this.resultados().length);
+
+  constructor() {
+    effect(() => {
+      const r = this.resultados();
+      if (!this.enterPendiente() || !this.opciones().length) return;
+      untracked(() => {
+        this.enterPendiente.set(false);
+        const o = r.find((x) => !x.deshabilitada);
+        if (o) this.elegir(o);
+      });
+    });
+  }
 
   // ── ControlValueAccessor ──
   writeValue(v: string | null): void {
@@ -273,6 +288,7 @@ export class ComboBusqueda implements ControlValueAccessor {
   }
 
   protected escribir(texto: string): void {
+    this.enterPendiente.set(false);
     this.editando.set(true);
     this.consulta.set(texto);
     this.abierto.set(true);
@@ -298,6 +314,7 @@ export class ComboBusqueda implements ControlValueAccessor {
   }
 
   protected alSalir(): void {
+    this.enterPendiente.set(false);
     this.abierto.set(false);
     this.editando.set(false);
     this.consulta.set('');
@@ -325,6 +342,7 @@ export class ComboBusqueda implements ControlValueAccessor {
         const i = this.activa() >= 0 && this.activa() < n ? this.activa() : 0;
         const o = this.resultados()[i];
         if (o) this.elegir(o);
+        else if (!this.opciones().length) this.enterPendiente.set(true);
         return;
       }
       case 'Escape':

@@ -1,11 +1,28 @@
+import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
+import { autenticadoGuard, invitadoGuard, rolGuard } from './core/auth/guards';
 
-/** Rutas (RF-10). Cada feature se carga de forma diferida (lazy loading). */
+/** Secciones de gestión: sólo personal de la inmobiliaria (admin y agente). */
+const personal = rolGuard('admin', 'agente');
+
+/**
+ * Rutas (RF-10). Cada feature se carga de forma diferida (lazy loading).
+ * Públicas: catálogo, detalle y login. El resto exige sesión y rol (guardas de ruta);
+ * la autorización real la aplica el backend en cada endpoint.
+ */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).inicio() },
+  {
+    path: 'login',
+    title: 'Iniciar sesión',
+    canActivate: [invitadoGuard],
+    loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+  },
   {
     path: 'dashboard',
     title: 'Dashboard',
+    canActivate: [personal],
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
@@ -21,26 +38,37 @@ export const routes: Routes = [
   {
     path: 'mantenimiento',
     title: 'Mantenimiento',
+    canActivate: [personal],
     loadChildren: () => import('./features/mantenimiento/mantenimiento.routes').then((m) => m.MANTENIMIENTO_ROUTES),
   },
   {
     path: 'visitas',
+    canActivate: [personal],
     loadChildren: () => import('./features/visitas/visitas.routes').then((m) => m.VISITAS_ROUTES),
   },
   {
     path: 'consultas',
     title: 'Consultas',
+    canActivate: [personal],
     loadComponent: () => import('./features/consultas/consultas').then((m) => m.Consultas),
   },
   {
     path: 'reportes',
     title: 'Reportes',
+    canActivate: [personal],
     loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),
   },
   {
     path: 'reportes/ficha/:id',
     title: 'Ficha del inmueble',
+    canActivate: [personal],
     loadComponent: () => import('./features/reportes/ficha').then((m) => m.Ficha),
+  },
+  {
+    path: 'mi-cuenta',
+    title: 'Mi cuenta',
+    canActivate: [autenticadoGuard],
+    loadComponent: () => import('./features/cuenta/mi-cuenta').then((m) => m.MiCuenta),
   },
   {
     path: '**',

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogoStore, TAMANOS_PAGINA } from '../../core/state/catalogo.store';
+import { AuthService } from '../../core/auth/auth.service';
 import { DatosService } from '../../core/state/datos.service';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -23,6 +24,7 @@ import { OrdenVista } from './orden-vista';
 })
 export class Catalogo {
   protected readonly datos = inject(DatosService);
+  protected readonly auth = inject(AuthService);
   protected readonly cat = inject(CatalogoStore);
 
   protected readonly tamanos = TAMANOS_PAGINA;

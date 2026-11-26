@@ -15,7 +15,7 @@
         <label class="field__label" for="rp-inmueble">Inmueble</label>
         <app-combo-busqueda inputId="rp-inmueble" [formControl]="selectorFicha" [opciones]="opcionesInmuebles()" etiqueta="Inmuebles" placeholder="Referencia, dirección o ciudad…" />
       </div>
-      <button type="submit" class="btn btn--primary" [disabled]="!selectorFicha.value"><app-icon name="printer" /> Abrir ficha</button>
+      <button type="submit" class="btn btn--primary" [disabled]="!fichaElegida()"><app-icon name="printer" /> Abrir ficha</button>
     </form>
   </section>
 

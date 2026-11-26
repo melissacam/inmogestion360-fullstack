@@ -51,6 +51,13 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
     return id ? this.porId().get(id) : undefined;
   }
 
+  /** Olvida los datos (cierre de sesión o cambio de usuario: cada rol ve datos distintos). */
+  vaciar(): void {
+    this._items.set([]);
+    this._origen.set('ninguno');
+    this._sincronizadoEn.set(null);
+  }
+
   /** Carga la colección (una sola vez salvo `forzar`); peticiones concurrentes comparten la misma promesa. */
   cargar(forzar = false): Promise<void> {
     if (this.enCurso) return this.enCurso;
@@ -70,6 +77,9 @@ export abstract class EntityStore<T extends Entidad, TDatos> {
       if (e instanceof ApiError && e.sinConexion) {
         this._items.set([]);
         this._origen.set('sin-conexion');
+      } else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        this._items.set([]);
+        this._origen.set('ninguno');
       } else {
         this.toast.error(`No se pudieron cargar ${this.coleccion}: ${e instanceof Error ? e.message : 'error inesperado'}`);
         throw e;

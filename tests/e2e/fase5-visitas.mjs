@@ -1,6 +1,7 @@
 // Prueba E2E de la Fase 5 (sin capturas). Requiere API + web en marcha y la semilla recién cargada.
 // Se ejecuta con `npm run pruebas` (que siembra antes de cada suite) o con `node tests/e2e/fase5-visitas.mjs`.
 import { chromium } from 'playwright-core';
+import { autenticar } from './sesion.mjs'; // Fase B: API con JWT → se ejecuta como admin
 
 const WEB = 'http://localhost:4200';
 const API = 'http://localhost:3000/api/v1';
@@ -53,6 +54,7 @@ const ocupada = visitasIni.find((v) => v.inmuebleId === mch2._id && v.estado ===
 const cliente = clientes.find((c) => !visitasIni.some((v) => v.clienteId === c._id && v.fecha === ocupada.fecha)) ?? clientes[7];
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
+autenticar(browser);
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-EC', reducedMotion: 'reduce' });
 const page = await ctx.newPage();
 page.setDefaultTimeout(30000);

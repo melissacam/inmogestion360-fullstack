@@ -12,6 +12,7 @@ import {
   type RouterStateSnapshot,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { authInterceptor } from './core/auth/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 
 registerLocaleData(localeEsEc);
@@ -35,7 +36,7 @@ export const appConfig: ApplicationConfig = {
       withViewTransitions(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([errorInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, errorInterceptor])),
     { provide: TitleStrategy, useClass: TituloApp },
     { provide: LOCALE_ID, useValue: 'es-EC' },
   ],

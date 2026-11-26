@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuthModule } from './auth/auth.module.js';
 import { ClientesModule } from './clientes/clientes.module.js';
 import { CommonModule } from './common/common.module.js';
 import { validarEntorno, type VariablesEntorno } from './config/entorno.js';
@@ -10,6 +11,7 @@ import { InmueblesModule } from './inmuebles/inmuebles.module.js';
 import { OficinasModule } from './oficinas/oficinas.module.js';
 import { PropietariosModule } from './propietarios/propietarios.module.js';
 import { SaludModule } from './salud/salud.module.js';
+import { UsuariosModule } from './usuarios/usuarios.module.js';
 import { VisitasModule } from './visitas/visitas.module.js';
 
 /** Configuración validada + conexión a MongoDB Atlas (base `inmogestion360_fs`). Lo reutiliza la semilla. */
@@ -29,6 +31,8 @@ export const InfraestructuraModules = [
   imports: [
     ...InfraestructuraModules,
     CommonModule,
+    AuthModule,
+    UsuariosModule,
     SaludModule,
     OficinasModule,
     PropietariosModule,

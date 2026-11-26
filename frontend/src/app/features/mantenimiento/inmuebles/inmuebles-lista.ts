@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ETIQUETA_ESTADO, ETIQUETA_MODALIDAD, ETIQUETA_TIPO, TONO_ESTADO, type Inmueble } from '../../../core/models';
+import { AuthService } from '../../../core/auth/auth.service';
 import { DatosService } from '../../../core/state/datos.service';
 import { nombreCompleto } from '../../../core/state/stores';
 import { ImgFallback } from '../../../shared/directives/img-fallback';
@@ -85,7 +86,10 @@ import { BajasService } from '../bajas.service';
                 <td class="cell-actions">
                   <a class="icon-btn" [routerLink]="['/catalogo', f.i._id]" [attr.aria-label]="'Ver ' + f.i.referencia + ' en el catálogo'" title="Ver en el catálogo"><app-icon name="eye" /></a>
                   <a class="icon-btn" [routerLink]="[f.i._id, 'editar']" [attr.aria-label]="'Editar ' + f.i.referencia" title="Editar" [class.is-disabled]="datos.soloLectura()" (click)="bloquearSiSoloLectura($event)"><app-icon name="pencil" /></a>
-                  <button type="button" class="icon-btn icon-btn--danger" (click)="eliminar(f.i)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Eliminar ' + f.i.referencia" title="Eliminar"><app-icon name="trash" /></button>
+                  <!-- Bajas: sólo administradores (el servidor responde 403 al agente) -->
+                  @if (auth.esAdmin()) {
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="eliminar(f.i)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Eliminar ' + f.i.referencia" title="Eliminar"><app-icon name="trash" /></button>
+                  }
                 </td>
               </tr>
             }
@@ -97,6 +101,7 @@ import { BajasService } from '../bajas.service';
 })
 export class InmueblesLista {
   protected readonly datos = inject(DatosService);
+  protected readonly auth = inject(AuthService);
   private readonly bajas = inject(BajasService);
 
   protected readonly etiquetaTipo = ETIQUETA_TIPO;

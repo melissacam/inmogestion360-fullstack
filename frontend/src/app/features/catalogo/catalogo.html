@@ -71,8 +71,10 @@
               <button type="button" class="btn" (click)="cat.buscar(''); cat.fijarSoloFavoritos(false)"><app-icon name="x" /> Limpiar filtros</button>
             </app-empty-state>
           } @else {
-            <app-empty-state icono="home" titulo="El catálogo está vacío" mensaje="Registra el primer inmueble desde Mantenimiento.">
-              <a class="btn btn--primary" routerLink="/mantenimiento/inmuebles/nuevo"><app-icon name="plus" /> Nuevo inmueble</a>
+            <app-empty-state icono="home" titulo="El catálogo está vacío" [mensaje]="auth.esPersonal() ? 'Registra el primer inmueble desde Mantenimiento.' : 'Pronto publicaremos nuevos inmuebles.'">
+              @if (auth.esPersonal()) {
+                <a class="btn btn--primary" routerLink="/mantenimiento/inmuebles/nuevo"><app-icon name="plus" /> Nuevo inmueble</a>
+              }
             </app-empty-state>
           }
         </div>

@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <a routerLink="/dashboard" class="brand" aria-label="InmoGestión 360, ir al inicio">
+    <a routerLink="/" class="brand" aria-label="InmoGestión 360, ir al inicio">
       <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
         <defs>
           <linearGradient id="brand-g" x1="0" y1="0" x2="1" y2="1">

@@ -86,51 +86,53 @@
             }
           </section>
 
-          <section class="card det-sec" aria-labelledby="det-visitas">
-            <div class="det-sec__head">
-              <h2 id="det-visitas">Visitas del inmueble</h2>
-              <span class="muted num">{{ visitas().total }} en total</span>
-              <a class="link det-historial" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: i._id }"><app-icon name="history" /> Ver historial completo</a>
-            </div>
-            @if (!visitas().total) {
-              <p class="muted">Aún no hay visitas registradas para este inmueble.</p>
-            } @else {
-              @for (grupo of [{ titulo: 'Próximas', lista: visitas().proximas }, { titulo: 'Historial', lista: visitas().historial }]; track grupo.titulo) {
-                @if (grupo.lista.length) {
-                  <h3 class="det-sub">{{ grupo.titulo }}</h3>
-                  <ol class="det-visitas">
-                    @for (v of grupo.lista; track v._id) {
-                      <li class="det-visita">
-                        <div class="det-visita__fecha">
-                          <strong>{{ v.fecha | date: 'd MMM' }}</strong>
-                          <span class="num">{{ v.fecha | date: 'y' }} · {{ v.hora }}</span>
-                        </div>
-                        <div class="det-visita__info">
-                          <p>
-                            <strong>{{ cliente(v) }}</strong>
-                            <span class="badge" [class]="'badge--' + tonoEstadoVisita[v.estado]">{{ etiquetaEstadoVisita[v.estado] }}</span>
-                          </p>
-                          @if (v.comentario) {
-                            <p class="det-visita__nota">“{{ v.comentario }}”</p>
-                          }
-                          @if (v.motivoCancelacion) {
-                            <p class="det-visita__nota">Motivo de cancelación: {{ v.motivoCancelacion }}</p>
-                          }
-                          @if (v.calificacion) {
-                            <p class="det-estrellas" [attr.aria-label]="'Calificación: ' + v.calificacion + ' de 5'">
-                              @for (s of estrellas; track s) {
-                                <app-icon name="star" [class.is-on]="s <= v.calificacion" />
-                              }
+          @if (auth.esPersonal()) {
+            <section class="card det-sec" aria-labelledby="det-visitas">
+              <div class="det-sec__head">
+                <h2 id="det-visitas">Visitas del inmueble</h2>
+                <span class="muted num">{{ visitas().total }} en total</span>
+                <a class="link det-historial" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: i._id }"><app-icon name="history" /> Ver historial completo</a>
+              </div>
+              @if (!visitas().total) {
+                <p class="muted">Aún no hay visitas registradas para este inmueble.</p>
+              } @else {
+                @for (grupo of [{ titulo: 'Próximas', lista: visitas().proximas }, { titulo: 'Historial', lista: visitas().historial }]; track grupo.titulo) {
+                  @if (grupo.lista.length) {
+                    <h3 class="det-sub">{{ grupo.titulo }}</h3>
+                    <ol class="det-visitas">
+                      @for (v of grupo.lista; track v._id) {
+                        <li class="det-visita">
+                          <div class="det-visita__fecha">
+                            <strong>{{ v.fecha | date: 'd MMM' }}</strong>
+                            <span class="num">{{ v.fecha | date: 'y' }} · {{ v.hora }}</span>
+                          </div>
+                          <div class="det-visita__info">
+                            <p>
+                              <strong>{{ cliente(v) }}</strong>
+                              <span class="badge" [class]="'badge--' + tonoEstadoVisita[v.estado]">{{ etiquetaEstadoVisita[v.estado] }}</span>
                             </p>
-                          }
-                        </div>
-                      </li>
-                    }
-                  </ol>
+                            @if (v.comentario) {
+                              <p class="det-visita__nota">“{{ v.comentario }}”</p>
+                            }
+                            @if (v.motivoCancelacion) {
+                              <p class="det-visita__nota">Motivo de cancelación: {{ v.motivoCancelacion }}</p>
+                            }
+                            @if (v.calificacion) {
+                              <p class="det-estrellas" [attr.aria-label]="'Calificación: ' + v.calificacion + ' de 5'">
+                                @for (s of estrellas; track s) {
+                                  <app-icon name="star" [class.is-on]="s <= v.calificacion" />
+                                }
+                              </p>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ol>
+                  }
                 }
               }
-            }
-          </section>
+            </section>
+          }
         </div>
 
         <aside class="det-aside">
@@ -150,7 +152,12 @@
               </div>
             }
             <div class="det-precio__acciones">
-              @if (admiteVisitas() && !datos.soloLectura()) {
+              @if (!auth.esPersonal()) {
+                <p class="det-precio__nota">¿Le interesa? Agende una visita con la oficina responsable.</p>
+                @if (oficinaResponsable(); as o) {
+                  <a class="btn btn--primary" [href]="'tel:' + o.telefono"><app-icon name="calendar" /> Llamar a {{ o.nombre }}</a>
+                }
+              } @else if (admiteVisitas() && !datos.soloLectura()) {
                 <a class="btn btn--primary" routerLink="/visitas" [queryParams]="{ inmuebleId: i._id, nueva: 1 }"><app-icon name="calendar" /> Programar visita</a>
               } @else {
                 <button type="button" class="btn btn--primary" disabled aria-describedby="det-sin-visitas"><app-icon name="calendar" /> Programar visita</button>
@@ -158,8 +165,10 @@
                   {{ datos.soloLectura() ? 'Sin conexión: modo solo lectura.' : 'No se programan visitas a inmuebles ' + etiquetaEstado[i.estado].toLowerCase() + 's.' }}
                 </p>
               }
-              <a class="btn" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: i._id }"><app-icon name="history" /> Historial de visitas</a>
-              <a class="btn" [routerLink]="['/reportes/ficha', i._id]"><app-icon name="file-text" /> Ver ficha</a>
+              @if (auth.esPersonal()) {
+                <a class="btn" routerLink="/visitas/historial/inmueble" [queryParams]="{ id: i._id }"><app-icon name="history" /> Historial de visitas</a>
+                <a class="btn" [routerLink]="['/reportes/ficha', i._id]"><app-icon name="file-text" /> Ver ficha</a>
+              }
             </div>
           </section>
 
@@ -200,19 +209,21 @@
             }
           </section>
 
-          <section class="card det-contacto" aria-labelledby="det-prop-t">
-            <h2 id="det-prop-t" class="eyebrow"><app-icon name="user" /> Propietario</h2>
-            @if (propietario(); as p) {
-              <p class="det-contacto__nombre">{{ p.nombres }} {{ p.apellidos }}</p>
-              <p class="muted num">C.I. {{ p.cedula }}</p>
-              <p class="det-contacto__links">
-                <a class="link num" [href]="'tel:' + p.telefono">{{ p.telefono }}</a>
-                <a class="link" [href]="'mailto:' + p.email">{{ p.email }}</a>
-              </p>
-            } @else {
-              <p class="muted">Propietario no disponible.</p>
-            }
-          </section>
+          @if (auth.esPersonal()) {
+            <section class="card det-contacto" aria-labelledby="det-prop-t">
+              <h2 id="det-prop-t" class="eyebrow"><app-icon name="user" /> Propietario</h2>
+              @if (propietario(); as p) {
+                <p class="det-contacto__nombre">{{ p.nombres }} {{ p.apellidos }}</p>
+                <p class="muted num">C.I. {{ p.cedula }}</p>
+                <p class="det-contacto__links">
+                  <a class="link num" [href]="'tel:' + p.telefono">{{ p.telefono }}</a>
+                  <a class="link" [href]="'mailto:' + p.email">{{ p.email }}</a>
+                </p>
+              } @else {
+                <p class="muted">Propietario no disponible.</p>
+              }
+            </section>
+          }
         </aside>
       </div>
 

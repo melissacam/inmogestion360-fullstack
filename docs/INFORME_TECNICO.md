@@ -6,7 +6,7 @@ Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas
 
 Documentos relacionados: [`GUIA_DEMO.md`](GUIA_DEMO.md) (pasos de la demostración), [`diagrama-clases.mmd`](diagrama-clases.mmd) / [`.png`](diagrama-clases.png) / [`.svg`](diagrama-clases.svg), [`ESTRUCTURA.txt`](ESTRUCTURA.txt), [`capturas/INDICE.md`](capturas/INDICE.md), [`ejemplos/`](ejemplos/) (ficha y resumen en PDF, CSV).
 
-> **Fase 2 Full Stack (en curso).** Este repositorio (`inmogestion360-fullstack`) amplía la Fase 1. Las secciones 1–10 describen todavía la Fase 1; las partes que ya cambiaron se resumen en la sección siguiente, y el informe completo de la Fase 2 (arquitectura, roles, matriz RF-11…RF-24, casos 13.1) se redacta en la Fase H. Avance fase a fase: [`PROGRESO_FASE2.md`](PROGRESO_FASE2.md).
+> **Fase 2 Full Stack (en curso).** Este repositorio (`inmogestion360-fullstack`) amplía la Fase 1. Las secciones 1–10 describen todavía la Fase 1; las partes que ya cambiaron se resumen en las secciones «Fase 2 · …» siguientes (A: backend NestJS; B: autenticación y autorización), y el informe completo de la Fase 2 (arquitectura, roles, matriz RF-11…RF-24, casos 13.1) se redacta en la Fase H. Avance fase a fase: [`PROGRESO_FASE2.md`](PROGRESO_FASE2.md).
 
 ## Fase 2 · Backend NestJS (Fase A)
 
@@ -38,6 +38,124 @@ Documentos relacionados: [`GUIA_DEMO.md`](GUIA_DEMO.md) (pasos de la demostraci�
 **Decisiones de la Fase A.** Nest 12 en ESM · Mongoose 9 (la Fase 1 usaba 8) · el estado de inmueble `inactivo` pasa a **`mantenimiento`** (RF-17) · Vitest en lugar de Jest · se retira la telemetría externa `@nestjs/observe` que añade la plantilla.
 
 **Verificación de la Fase A.** `nest build` y `ng build` sin errores; `npm run seed` y `npm run check:db` contra `inmogestion360_fs`; e2e de NestJS 11/11; `npm run pruebas` (humo de la API adaptada + E2E de Playwright de la Fase 1 contra la API NestJS) **319 OK · 0 fallidas**.
+
+## Fase 2 · Autenticación y autorización (Fase B)
+
+**Qué se añadió.** Dos módulos nuevos, `auth` y `usuarios`. Toda la API exige un JWT salvo las rutas marcadas como públicas, y cada endpoint declara qué roles lo pueden usar. La autorización se aplica **en el servidor** (regla 7). El frontend sólo adapta el menú y las rutas al rol para no ofrecer pantallas que el servidor rechazaría.
+
+| Pieza | Implementación |
+|---|---|
+| Login | `POST /api/v1/auth/login` → `{ accessToken, tokenType: 'Bearer', expiraEn, usuario }`. JWT HS256 firmado con `JWT_SECRET` (≥ 64 caracteres) y caducidad `JWT_EXPIRES_IN` (8 h) |
+| Contenido del JWT | `sub`, `rol`, `oficinaId?` (agente), `arrendatarioId?` (arrendatario), `iat`, `exp`. Sin correo ni datos personales |
+| Contraseñas | **bcrypt con coste 12** (el enunciado pide ≥ 10). Política: ≥ 12 caracteres con mayúscula, minúscula, número y símbolo, validada en el DTO; la misma regla valida las contraseñas de la semilla |
+| Errores genéricos | El correo inexistente, la contraseña incorrecta y el usuario desactivado devuelven el **mismo** 401 «Credenciales inválidas». Si el correo no existe se compara igualmente contra un hash de relleno, para que el tiempo de respuesta no lo delate |
+| Límite de intentos | `@nestjs/throttler` sólo en el login: **5 intentos por minuto por IP y correo**. El 6.º intento recibe 429 `TOO_MANY_REQUESTS` con los segundos que faltan. Contar por IP y correo frena la fuerza bruta contra una cuenta sin bloquear a todos los usuarios de una misma red (p. ej. el aula de la sustentación) |
+| Perfil y contraseña | `GET /auth/me` devuelve el perfil del token. `PATCH /auth/password` exige la contraseña actual y aplica la política a la nueva |
+| Guard global JWT | `JwtAuthGuard` (`@nestjs/passport` + `passport-jwt`), registrado como `APP_GUARD`. En cada petición **recarga al usuario de la BD**, así que un usuario desactivado o eliminado pierde el acceso al instante aunque su token no haya caducado. Mensajes 401 distintos para «sin token», «token inválido», «sesión expirada» y «usuario desactivado» |
+| `@Public()` | Login, salud y catálogo público (`GET /inmuebles`, `GET /inmuebles/:id`, `GET /oficinas`, `GET /oficinas/:id`). En una ruta pública el token es opcional: si llega uno válido, se identifica al usuario |
+| `RolesGuard` + `@Roles()` | Segundo `APP_GUARD` (403 `FORBIDDEN` con el rol y los roles permitidos). Una ruta protegida **sin** `@Roles()` queda reservada al personal (admin y agente): por omisión, un arrendatario nunca accede a un recurso nuevo. `@Roles()` también marca la ruta con el candado en Swagger y documenta los 401/403 |
+| Alcance del arrendatario | `auth/alcance.ts`: `filtroPorArrendatario(usuario)` añade `{ arrendatarioId }` del token a las consultas, y `asegurarAccesoArrendatario(usuario, id)` responde 403 si el recurso es de otro arrendatario. Se aplicarán a contratos, pagos y garantías en las fases C y D |
+| Usuarios | CRUD `/usuarios` sólo para admin. `passwordHash` tiene `select: false` y además se borra al serializar, así que nunca sale de la API. Reglas (409 `INVALID_STATE`): nadie puede eliminarse, desactivarse ni quitarse el rol de administrador a sí mismo, y no se puede dejar el sistema sin administradores activos. Un agente necesita una oficina existente; `arrendatarioId` sólo se admite con el rol arrendatario |
+| Catálogo público | Para un visitante anónimo o un arrendatario, los inmuebles se devuelven **sin `propietarioId` ni `propietario`**, porque son datos personales del dueño. El personal recibe el detalle completo |
+| Swagger | *Authorize* (Bearer JWT, `persistAuthorization`). Las rutas protegidas llevan el candado y las públicas no; una prueba e2e verifica que ninguna lo lleve duplicado |
+| Semilla | 6 usuarios ficticios `@inmogestion360.ec`: 2 administradores, 2 agentes con oficina y 2 arrendatarios (se enlazarán a su ficha de arrendatario en la Fase C). Las contraseñas se leen de `backend/.env` (`SEED_PASSWORD_ADMIN`, `SEED_PASSWORD_AGENTE`, `SEED_PASSWORD_ARRENDATARIO`) y se validan con la política **antes** de vaciar la base |
+
+### Permisos: rol × recurso × acción
+
+✅ permitido · ❌ 403 · «propios» = sólo los registros de su `arrendatarioId` (otro → 403). «Público» = también sin sesión.
+
+| Recurso | Acción | admin | agente | arrendatario | Sin sesión |
+|---|---|:-:|:-:|:-:|:-:|
+| Autenticación | login | ✅ | ✅ | ✅ | ✅ (público) |
+| | ver perfil (`/auth/me`), cambiar contraseña | ✅ | ✅ | ✅ | ❌ 401 |
+| Usuarios | listar, ver, crear, editar, activar/desactivar, eliminar | ✅ | ❌ | ❌ | ❌ 401 |
+| Inmuebles | listar y ver (catálogo) | ✅ completo | ✅ completo | ✅ sin propietario | ✅ sin propietario |
+| | ficha imprimible, referencia disponible, crear, editar | ✅ | ✅ | ❌ | ❌ 401 |
+| | eliminar | ✅ | ❌ | ❌ | ❌ 401 |
+| Oficinas | listar y ver | ✅ | ✅ | ✅ | ✅ (público) |
+| | crear, editar, eliminar, reasignar inmuebles | ✅ | ❌ | ❌ | ❌ 401 |
+| Propietarios | listar, ver, crear, editar | ✅ | ✅ | ❌ | ❌ 401 |
+| | eliminar, reasignar inmuebles | ✅ | ❌ | ❌ | ❌ 401 |
+| Clientes | listar, ver, crear, editar, eliminar | ✅ | ✅ | ❌ | ❌ 401 |
+| Visitas | listar, disponibilidad, programar, reprogramar, cancelar, cambiar estado, eliminar | ✅ | ✅ | ❌ | ❌ 401 |
+| Estadísticas | consultar | ✅ | ✅ | ❌ | ❌ 401 |
+| Salud | consultar | ✅ | ✅ | ✅ | ✅ (público) |
+| *Arrendatarios (Fase C)* | CRUD | ✅ | ✅ | ver la propia | ❌ 401 |
+| *Contratos (Fase C)* | crear, editar, activar, renovar, finalizar, cancelar | ✅ | ✅ | ❌ | ❌ 401 |
+| | listar y ver | ✅ | ✅ | propios | ❌ 401 |
+| *Pagos y garantías (Fase D)* | registrar abonos y movimientos | ✅ | ✅ | ❌ | ❌ 401 |
+| | listar y ver | ✅ | ✅ | propios | ❌ 401 |
+| *Imágenes (Fase E)* | subir, eliminar | ✅ | ✅ | ❌ | ❌ 401 |
+| | ver | ✅ | ✅ | ✅ | ✅ (público) |
+| *Dashboard, consultas 13.1, reportes (Fase G)* | consultar y exportar | ✅ | ✅ | ❌ | ❌ 401 |
+
+Las filas en cursiva son el diseño para las fases siguientes; se aplicarán con los mismos decoradores al crear esos módulos. El resto está aplicado en los controladores (`@Roles(...)` y `@Public()`) y verificado con pruebas e2e.
+
+### Frontend
+
+| Pieza | Implementación |
+|---|---|
+| Página `/login` | Diseño de la Fase 1: tarjeta de vidrio, paleta suave. Valida en el cliente (correo y contraseña obligatorios, formato de correo) y muestra el mensaje del servidor: 401 genérico, 429 con los segundos de espera, sin conexión. Botón para ver u ocultar la contraseña. Al entrar vuelve a `returnUrl` (sólo rutas internas, para evitar redirecciones abiertas) o al inicio de su rol |
+| `authInterceptor` | Añade `Authorization: Bearer …` a las peticiones a `/api/v1`. Ante un 401 (salvo el del propio login) cierra la sesión, muestra un único aviso y lleva a `/login?returnUrl=<página actual>`. Si llegan varios 401 a la vez, sólo el primero redirige |
+| Guardas de ruta | `rolGuard('admin','agente')` en dashboard, mantenimiento, visitas, consultas y reportes. `rolGuard('admin')` en Usuarios y en el alta y edición de oficinas. `autenticadoGuard` en `/mi-cuenta`. `invitadoGuard` en `/login`. Sin sesión → login con `returnUrl`; con sesión pero sin el rol → aviso y vuelta al inicio de su rol |
+| Menú según rol | Visitante: Catálogo y «Iniciar sesión». Arrendatario: Catálogo y Mi cuenta. Agente: las 6 secciones de gestión; consulta las oficinas, pero no ve los botones para crearlas o eliminarlas. Admin: además, la pestaña Usuarios en Mantenimiento. La tab bar móvil usa la misma lista filtrada |
+| Usuario visible | Avatar con iniciales, nombre y rol en la barra superior (enlace a Mi cuenta) y botón para cerrar sesión |
+| Mi cuenta | Perfil (rol, oficina, último acceso, caducidad de la sesión) y cambio de contraseña. Comprueba en el cliente la política y la confirmación; el error «La contraseña actual no es correcta» llega del servidor y se muestra en su campo |
+| Usuarios (admin) | Mantenimiento › Usuarios: tabla, alta y edición en línea (rol, oficina, restablecer contraseña), activar o desactivar y eliminar con confirmación. Las acciones sobre el propio usuario aparecen deshabilitadas |
+| Datos por rol | Cada rol carga sólo lo que puede ver. El personal carga todas las colecciones; un visitante o un arrendatario, sólo inmuebles y oficinas. Al iniciar o cerrar sesión se vacían los stores y se recargan |
+| Catálogo público | Accesible sin sesión. El detalle oculta al público el propietario, las visitas, el historial y la ficha, y ofrece llamar a la oficina responsable |
+
+**Dónde se guarda el token: en memoria y en `sessionStorage`.** El token vive en un *signal* de `AuthService`, que es lo que leen el interceptor y las guardas. Se copia en `sessionStorage` sólo para que la sesión sobreviva a una recarga (F5) de la misma pestaña.
+
+- **Frente a localStorage.** `sessionStorage` se borra al cerrar la pestaña y no se comparte entre pestañas. En un equipo compartido, como el laboratorio o la sustentación, la sesión no queda abierta para el siguiente usuario, y un token robado dura como mucho lo que dura la pestaña (8 h de caducidad del JWT).
+- **Frente a una cookie `httpOnly`.** La cookie protegería el token de un XSS, pero obligaría a añadir protección CSRF y a cambiar la configuración de CORS con credenciales en una API que también se consume desde Swagger y Postman. La exposición a XSS se reduce de otra forma: Angular escapa todas las plantillas, no se usa `innerHTML` con datos del usuario y helmet aplica una CSP.
+- **Al cerrar sesión** se borran la memoria y `sessionStorage`, y se vacían los datos cargados.
+- **Al expirar** el JWT, un temporizador cierra la sesión.
+- **Datos del navegador.** No se guarda nada de la sesión en `localStorage`; ahí sólo quedan las preferencias de interfaz, los favoritos y los filtros.
+
+**Tecnologías añadidas.**
+
+| Tecnología | Versión | Por qué |
+|---|---|---|
+| `@nestjs/jwt` | 12.0.5 | Firma y verificación de JWT integradas en la inyección de dependencias de Nest |
+| `@nestjs/passport` + `passport-jwt` | 12.0.2 / 4.0.1 | Estrategia estándar para extraer y validar el Bearer, pedida por el enunciado |
+| `bcrypt` | 6.0.0 | Hash adaptativo con sal para las contraseñas; trae binarios precompilados para Windows |
+| `@nestjs/throttler` | 6.8.0 | Límite de peticiones declarativo, aplicado sólo al login |
+
+**Decisiones de la Fase B.**
+
+- Coste de bcrypt 12.
+- Throttler por IP y correo, no sólo por IP.
+- El catálogo y las oficinas son públicos de lectura; el propietario se oculta a los visitantes y a los arrendatarios.
+- Una ruta protegida sin `@Roles()` queda reservada al personal.
+- El usuario se recarga de la BD en cada petición, para que desactivarlo tenga efecto inmediato.
+- En `.env`, las contraseñas van **entre comillas**: dotenv trata como comentario todo lo que sigue a un `#` sin comillas. Está documentado en `.env.example`.
+- `tsconfig.build.json` sin compilación incremental: con `deleteOutDir`, un `.tsbuildinfo` desfasado dejaba `dist/` vacío.
+
+**Verificación de la Fase B.** e2e de NestJS (Vitest + supertest) **27/27**: 11 de la Fase A, ahora con token, y 16 de autenticación. Estas 16 cubren:
+
+- login correcto con el contenido del JWT;
+- contraseña incorrecta y correo inexistente con el mismo 401;
+- 429 al 6.º intento;
+- 401 sin token o con un token inválido;
+- `/auth/me`;
+- 403 por rol para el agente y el arrendatario;
+- catálogo público sin propietario;
+- CRUD de usuarios sin `passwordHash`, con política de contraseñas;
+- cambio de contraseña;
+- usuario desactivado → 401;
+- protección del propio usuario;
+- candados de Swagger.
+
+Prueba de humo de la API: 74 OK, con un bloque de autenticación. Suite E2E de Playwright `faseB-auth`: 48 OK (visitante, validaciones del login, `returnUrl`, sesión en `sessionStorage` y F5, gestión de usuarios, cierre de sesión, agente, arrendatario, tab bar móvil y 401 → login). `npm run pruebas`: prueba de humo 74 · fase2-4 45 · fase5 51 · fase6 55 · fase7 45 · fase8 54 · faseB-auth 48 → **372 OK · 0 fallidas**. Las suites de la Fase 1 se ejecutan con la sesión del administrador (`tests/e2e/sesion.mjs`, que lee la contraseña de `.env`).
+
+**Ajustes del frontend que salieron al probar la Fase B.** Los datos llegan un poco más tarde que en la Fase 1, porque los stores se recargan al restaurar la sesión y cada petición verifica al usuario. Eso destapó tres carreras latentes:
+
+- **Selector con búsqueda.** Un Enter pulsado antes de que lleguen las opciones elige la primera coincidencia cuando llegan.
+- **Validadores de unicidad (cédula, código).** Se revalidan cuando el store termina de cargar.
+- **Botón «Abrir ficha» de Reportes.** Lee el valor como *signal*, para que la plantilla OnPush se actualice aunque el cambio no venga de un evento.
+
+Además, la prueba de la hoja inferior móvil (fase6) espera a que el panel termine de colocarse antes de medirlo.
 
 ## 1. Arquitectura
 

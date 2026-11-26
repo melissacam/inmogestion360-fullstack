@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import type { Oficina } from '../../../core/models';
 import { DatosService } from '../../../core/state/datos.service';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -16,7 +17,9 @@ import { BajasService } from '../bajas.service';
       <app-search-box [(valor)]="q" inputId="buscar-oficinas" etiqueta="Buscar oficinas" placeholder="Código, nombre, ciudad, responsable…" />
       <span class="toolbar__count num" aria-live="polite">{{ filas().length }} de {{ datos.oficinas.total() }}</span>
       <span class="toolbar__spacer"></span>
-      <a class="btn btn--primary" routerLink="nuevo" [class.is-disabled]="datos.soloLectura()"><app-icon name="plus" /> Nueva oficina</a>
+      @if (auth.esAdmin()) {
+        <a class="btn btn--primary" routerLink="nuevo" [class.is-disabled]="datos.soloLectura()"><app-icon name="plus" /> Nueva oficina</a>
+      }
     </div>
 
     @if (!datos.oficinas.cargado()) {
@@ -72,8 +75,10 @@ import { BajasService } from '../bajas.service';
                 <td data-label="Responsable de" class="num"><span class="badge badge--plain" [class.badge--accent]="f.responsable > 0">{{ f.responsable }}</span></td>
                 <td data-label="Llaves" class="num"><span class="badge badge--plain" [class.badge--accent]="f.llaves > 0">{{ f.llaves }}</span></td>
                 <td class="cell-actions">
+                  @if (auth.esAdmin()) {
                   <a class="icon-btn" [routerLink]="[f.o._id, 'editar']" [attr.aria-label]="'Editar la oficina ' + f.o.codigo" title="Editar" [class.is-disabled]="datos.soloLectura()"><app-icon name="pencil" /></a>
                   <button type="button" class="icon-btn icon-btn--danger" (click)="eliminar(f.o)" [disabled]="datos.soloLectura()" [attr.aria-label]="'Eliminar la oficina ' + f.o.codigo" title="Eliminar"><app-icon name="trash" /></button>
+                  }
                 </td>
               </tr>
             }
@@ -91,6 +96,7 @@ import { BajasService } from '../bajas.service';
 })
 export class OficinasLista {
   protected readonly datos = inject(DatosService);
+  protected readonly auth = inject(AuthService);
   private readonly bajas = inject(BajasService);
   protected readonly q = signal('');
 

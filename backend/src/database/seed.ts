@@ -20,10 +20,16 @@ import { CrearOficinaDto } from '../oficinas/dto/oficina.dto.js';
 import { Oficina } from '../oficinas/oficina.schema.js';
 import { CrearPropietarioDto } from '../propietarios/dto/propietario.dto.js';
 import { Propietario } from '../propietarios/propietario.schema.js';
+import { CrearUsuarioDto } from '../usuarios/dto/usuario.dto.js';
+import { Usuario } from '../usuarios/usuario.schema.js';
+import { UsuariosService } from '../usuarios/usuarios.service.js';
 import { Visita, type CambioVisita } from '../visitas/visita.schema.js';
 import * as datos from './seed-data.js';
 
 const DIA_MS = 86_400_000;
+
+/** Variable de .env con la contraseña de cada rol (el valor nunca se imprime). */
+const VARIABLE_PASSWORD = { admin: 'SEED_PASSWORD_ADMIN', agente: 'SEED_PASSWORD_AGENTE', arrendatario: 'SEED_PASSWORD_ARRENDATARIO' } as const;
 const haceDias = (n: number) => new Date(Date.now() - n * DIA_MS);
 
 @Module({ imports: [...InfraestructuraModules] })
@@ -50,7 +56,20 @@ async function main(): Promise<void> {
     const Clientes = modelo<Cliente>(Cliente.name);
     const Inmuebles = modelo<Inmueble>(Inmueble.name);
     const Visitas = modelo<Visita>(Visita.name);
-    const todos: Model<never>[] = [Visitas, Inmuebles, Clientes, Propietarios, Oficinas] as unknown as Model<never>[];
+    const Usuarios = modelo<Usuario>(Usuario.name);
+    const todos: Model<never>[] = [Usuarios, Visitas, Inmuebles, Clientes, Propietarios, Oficinas] as unknown as Model<never>[];
+
+    // Usuarios: contraseñas desde .env validadas con la política de la API (antes de borrar nada)
+    const usuariosValidados = [];
+    for (const u of datos.usuarios) {
+      const variable = VARIABLE_PASSWORD[u.rol];
+      const password = process.env[variable];
+      if (!password) throw new Error(`Falta ${variable} en backend/.env (contraseña de los usuarios con rol ${u.rol})`);
+      const dto = await validar(`usuario ${u.email} (revise ${variable} en backend/.env)`, () =>
+        validarDto(CrearUsuarioDto, { email: u.email, nombres: u.nombres, rol: u.rol, password }),
+      );
+      usuariosValidados.push({ u, dto });
+    }
 
     console.log('[seed] Limpiando colecciones…');
     for (const m of todos) await m.deleteMany({});
@@ -142,6 +161,14 @@ async function main(): Promise<void> {
       };
     });
     await Visitas.create(docsVisitas);
+
+    // Usuarios (bcrypt). 'oficina' es el código de la oficina del agente.
+    for (const { u, dto } of usuariosValidados) {
+      const { password, ...resto } = dto;
+      const oficina = 'oficina' in u ? oficinaId.get(u.oficina) : undefined;
+      if (u.rol === 'agente' && !oficina) throw new Error(`El agente ${u.email} necesita una oficina existente`);
+      await Usuarios.create({ ...resto, oficinaId: oficina ?? null, passwordHash: await UsuariosService.hash(password) });
+    }
 
     const conteos = await Promise.all(todos.map(async (m) => `${m.collection.collectionName}=${await m.countDocuments()}`));
     console.log(`[seed] OK · ${conteos.reverse().join(' · ')}`);

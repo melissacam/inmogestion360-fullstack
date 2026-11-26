@@ -1,6 +1,7 @@
 // Prueba E2E de la Fase 6 (sin capturas). Requiere API + web en marcha y la semilla recién cargada.
 // Se ejecuta con `npm run pruebas` (que siembra antes de cada suite) o con `node tests/e2e/fase6-consultas.mjs`.
 import { chromium } from 'playwright-core';
+import { autenticar } from './sesion.mjs'; // Fase B: API con JWT → se ejecuta como admin
 
 const WEB = 'http://localhost:4200';
 const API = 'http://localhost:3000/api/v1';
@@ -33,6 +34,7 @@ const esperar = async (fn, ms = 6000) => {
 const inmuebles = await api('/inmuebles');
 const visitas = await api('/visitas');
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
+autenticar(browser);
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-EC', reducedMotion: 'reduce' });
 const page = await ctx.newPage();
 page.setDefaultTimeout(30000);
@@ -222,8 +224,13 @@ check((await pm.locator('.cs-lateral').count()) === 0, 'sin panel lateral en mó
 await pm.getByRole('button', { name: /^Filtros/ }).click();
 const hoja = pm.locator('dialog.cs-hoja');
 await hoja.locator('#cf-ciudad').waitFor();
-const caja = await hoja.locator('.modal__panel').boundingBox();
-check(Math.abs(caja.y + caja.height - 844) < 4, 'el panel se abre como hoja inferior', `y=${Math.round(caja.y)} h=${Math.round(caja.height)}`);
+// Se mide cuando la hoja termina de colocarse (la primera medida puede caer mientras entra).
+let caja = null;
+const abajo = await esperar(async () => {
+  caja = await hoja.locator('.modal__panel').boundingBox();
+  return !!caja && Math.abs(caja.y + caja.height - 844) < 4;
+}, 3000);
+check(abajo, 'el panel se abre como hoja inferior', `y=${Math.round(caja?.y ?? -1)} h=${Math.round(caja?.height ?? -1)}`);
 await hoja.locator('#cf-ciudad').selectOption('Cuenca');
 const nCuenca = inmuebles.filter((i) => i.ciudad === 'Cuenca').length;
 check(await esperar(async () => (await hoja.getByRole('button', { name: /^Ver \d+/ }).innerText()).includes(String(nCuenca))), 'botón «Ver N resultados»', String(nCuenca));

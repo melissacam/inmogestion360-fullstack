@@ -1,9 +1,12 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../auth/decoradores.js';
+import { PERSONAL } from '../auth/roles.js';
 import { ApiDatosLibres } from '../common/swagger.js';
 import { EstadisticasService } from './estadisticas.service.js';
 
 @ApiTags('Estadísticas')
+@Roles(...PERSONAL)
 @Controller('estadisticas')
 export class EstadisticasController {
   constructor(private readonly estadisticas: EstadisticasService) {}

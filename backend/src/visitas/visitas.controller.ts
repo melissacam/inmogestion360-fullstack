@@ -1,4 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Roles } from '../auth/decoradores.js';
+import { PERSONAL } from '../auth/roles.js';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiDatosLibres, ApiErrores, ApiPaginado } from '../common/swagger.js';
@@ -14,6 +16,7 @@ import { Visita } from './visita.schema.js';
 import { VisitasService } from './visitas.service.js';
 
 @ApiTags('Visitas')
+@Roles(...PERSONAL)
 @Controller('visitas')
 export class VisitasController {
   constructor(private readonly visitas: VisitasService) {}

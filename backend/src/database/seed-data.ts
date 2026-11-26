@@ -284,3 +284,16 @@ export const visitas: VisitaSemilla[] = [
   { inm: 'INM-GYE-006', cli: 'C7', dia: 2, hora: '15:30', estado: 'reprogramada', desde: { dia: 1, hora: '09:00' }, motivo: 'Oficina ocupada por mantenimiento' },
   { inm: 'INM-MCH-004', cli: 'C6', dia: -30, hora: '10:00', estado: 'realizada', calificacion: 5, comentario: 'Decidió comprar; firmó promesa de compraventa.' },
 ];
+
+// ───────────── Usuarios (Fase 2) ─────────────
+// Correos ficticios. Las contraseñas NO están en el código: se leen de backend/.env
+// (SEED_PASSWORD_ADMIN / SEED_PASSWORD_AGENTE / SEED_PASSWORD_ARRENDATARIO). Los arrendatarios
+// se enlazan con su registro de arrendatario en la Fase C.
+export const usuarios = [
+  { email: 'admin@inmogestion360.ec', nombres: 'Carolina Maldonado Ríos', rol: 'admin' },
+  { email: 'gerencia@inmogestion360.ec', nombres: 'Esteban Ordóñez Vega', rol: 'admin' },
+  { email: 'agente.machala@inmogestion360.ec', nombres: 'Andrea Salazar Cun', rol: 'agente', oficina: 'OF-MCH' },
+  { email: 'agente.guayaquil@inmogestion360.ec', nombres: 'Daniel Mera Quiñónez', rol: 'agente', oficina: 'OF-GYE' },
+  { email: 'arrendatario1@inmogestion360.ec', nombres: 'Lucía Torres Aguirre', rol: 'arrendatario' },
+  { email: 'arrendatario2@inmogestion360.ec', nombres: 'Mateo Rivas Calle', rol: 'arrendatario' },
+] as const;

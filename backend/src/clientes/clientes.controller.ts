@@ -1,4 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { Roles } from '../auth/decoradores.js';
+import { PERSONAL } from '../auth/roles.js';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiDatosLibres, ApiErrores, ApiPaginado } from '../common/swagger.js';
@@ -7,6 +9,7 @@ import { ClientesService } from './clientes.service.js';
 import { ActualizarClienteDto, ClientesQueryDto, CrearClienteDto } from './dto/cliente.dto.js';
 
 @ApiTags('Clientes')
+@Roles(...PERSONAL)
 @Controller('clientes')
 export class ClientesController {
   constructor(private readonly clientes: ClientesService) {}

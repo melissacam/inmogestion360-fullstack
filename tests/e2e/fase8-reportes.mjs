@@ -3,6 +3,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { autenticar } from './sesion.mjs'; // Fase B: API con JWT → se ejecuta como admin
 
 const WEB = 'http://localhost:4200';
 const API = 'http://localhost:3000/api/v1';
@@ -43,6 +44,7 @@ const mch1 = inmuebles.find((i) => i.referencia === 'INM-MCH-001');
 const mch2 = inmuebles.find((i) => i.referencia === 'INM-MCH-002');
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
+autenticar(browser);
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'es-EC', acceptDownloads: true });
 const page = await ctx.newPage();
 page.setDefaultTimeout(30000);

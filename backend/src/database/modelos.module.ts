@@ -5,6 +5,7 @@ import { Inmueble, InmuebleSchema } from '../inmuebles/schemas/inmueble.schema.j
 import { SUBTIPOS } from '../inmuebles/schemas/subtipos.schema.js';
 import { Oficina, OficinaSchema } from '../oficinas/oficina.schema.js';
 import { Propietario, PropietarioSchema } from '../propietarios/propietario.schema.js';
+import { Usuario, UsuarioSchema } from '../usuarios/usuario.schema.js';
 import { Visita, VisitaSchema } from '../visitas/visita.schema.js';
 
 /**
@@ -20,6 +21,7 @@ const modelos = MongooseModule.forFeature([
   { name: Cliente.name, schema: ClienteSchema },
   { name: Inmueble.name, schema: InmuebleSchema, discriminators: SUBTIPOS.map(({ name, value, schema }) => ({ name, value, schema })) },
   { name: Visita.name, schema: VisitaSchema },
+  { name: Usuario.name, schema: UsuarioSchema },
 ]);
 
 @Global()
