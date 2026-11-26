@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Arrendatario, ArrendatarioSchema } from '../arrendatarios/arrendatario.schema.js';
 import { Contrato, ContratoSchema } from '../contratos/contrato.schema.js';
 import { Garantia, GarantiaSchema } from '../garantias/garantia.schema.js';
+import { Imagen, ImagenSchema } from '../imagenes/imagen.schema.js';
 import { Pago, PagoSchema } from '../pagos/pago.schema.js';
 import { Cliente, ClienteSchema } from '../clientes/cliente.schema.js';
 import { Inmueble, InmuebleSchema } from '../inmuebles/schemas/inmueble.schema.js';
@@ -30,6 +31,7 @@ const modelos = MongooseModule.forFeature([
   { name: Contrato.name, schema: ContratoSchema },
   { name: Pago.name, schema: PagoSchema },
   { name: Garantia.name, schema: GarantiaSchema },
+  { name: Imagen.name, schema: ImagenSchema },
 ]);
 
 @Global()

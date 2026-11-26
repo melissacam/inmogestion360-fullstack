@@ -11,6 +11,7 @@ import { CommonModule } from './common/common.module.js';
 import { validarEntorno, type VariablesEntorno } from './config/entorno.js';
 import { ModelosModule } from './database/modelos.module.js';
 import { EstadisticasModule } from './estadisticas/estadisticas.module.js';
+import { ImagenesModule } from './imagenes/imagenes.module.js';
 import { InmueblesModule } from './inmuebles/inmuebles.module.js';
 import { OficinasModule } from './oficinas/oficinas.module.js';
 import { PropietariosModule } from './propietarios/propietarios.module.js';
@@ -48,6 +49,7 @@ export const InfraestructuraModules = [
     ContratosModule,
     PagosModule,
     GarantiasModule,
+    ImagenesModule,
   ],
 })
 export class AppModule {}

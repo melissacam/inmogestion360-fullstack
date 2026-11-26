@@ -1,7 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import express from 'express';
 import helmet from 'helmet';
+import { resolve } from 'node:path';
 import type { VariablesEntorno } from './config/entorno.js';
 
 export const PREFIJO_API = 'api/v1';
@@ -30,6 +32,8 @@ export function configurarApp(app: INestApplication): INestApplication {
     allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['Content-Disposition'],
   });
+  // Imágenes subidas (Fase E): estáticos en /uploads, fuera del prefijo de la API.
+  app.use('/uploads', express.static(resolve(config.get('UPLOADS_DIR', { infer: true })), { index: false, maxAge: '1d' }));
   app.enableShutdownHooks();
 
   const documento = SwaggerModule.createDocument(
