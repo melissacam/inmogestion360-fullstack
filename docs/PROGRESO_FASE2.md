@@ -13,8 +13,8 @@ Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actuali
 | A | Backend NestJS (config, Mongoose, ValidationPipe, filtro de errores, Swagger, paginación) + migración de los módulos de la Fase 1; front de la Fase 1 funcionando contra `/api/v1` | ✅ Completa (26-nov-2026) | `feat(fase-a)` |
 | B | Auth JWT, usuarios, roles, guards, bcrypt, throttler; login, guardas y menú por rol en el front | ✅ Completa (26-nov-2026) | `feat(fase-b)` |
 | C | Arrendatarios (CRUD + historial), contratos (activar/renovar/finalizar/cancelar en transacción), solapamiento 409, estado del inmueble; esquemas de pagos y garantías (cuotas y garantía se generan al activar) | ✅ Completa (26-nov-2026) | `feat(fase-c)` |
-| D | Pagos (abonos parciales, vencidos) y garantías con movimientos | ⏳ Siguiente | |
-| E | Imágenes por API (multipart, formato y tamaño) | Pendiente | |
+| D | Pagos (`/pagos`, abonos ≤ saldo, vencido calculado al consultar) y garantías (`/garantias`, descuentos con justificación, devoluciones ≤ saldo, historial) | ✅ Completa (26-nov-2026) | `feat(fase-d)` |
+| E | Imágenes por API (multipart, formato y tamaño) | ⏳ Siguiente | |
 | F | Back Office con Angular Material + portal del arrendatario | Pendiente | |
 | G | Dashboard administrativo, consultas 13.1, reportes Excel | Pendiente | |
 | H | Semilla con mínimos, Postman + newman, e2e, README, GitHub, informe, guía de sustentación, capturas | Pendiente | |
@@ -74,6 +74,6 @@ Usuarios de la semilla (contraseñas = `SEED_PASSWORD_*` de `backend/.env`, no s
 
 ## Próximo paso
 
-**Fase D — Pagos y garantías**: endpoints `/pagos` (listar con estado efectivo, `POST /pagos/:id/abonos` sin superar el saldo) y `/garantias` (`POST /garantias/:id/movimientos`: descuento con justificación, devolución ≤ saldo). Las cuotas (`pagos`, índice único contrato+periodo) y la garantía ya se crean al activar (`contratos.service.ts › abrir`). Prueba rápida del flujo: script `flujo.mjs` (fuera del repo) contra la API.
+**Fase E — Imágenes**: `POST /inmuebles/:id/imagenes` (multer, jpg/png/webp, 5 MB), listar, eliminar, marcar principal; `uploads/` servido como estático; componente de subida en la ficha del inmueble.
 
-Notas de la Fase C: renovar = contrato nuevo activo enlazado (`contratoAnteriorId`) + el anterior finalizado; la garantía con saldo se traslada (devolución en la anterior, recepción en la nueva). Al finalizar/cancelar se borran las cuotas futuras sin abonos. `GET /arrendatarios/mi-historial` (rol arrendatario) alimenta el portal.
+Notas C/D: renovar = contrato nuevo activo enlazado (`contratoAnteriorId`) + el anterior finalizado; la garantía con saldo se traslada. Al finalizar/cancelar se borran las cuotas futuras sin abonos. `GET /arrendatarios/mi-historial` (rol arrendatario) alimenta el portal. Prueba rápida C+D: script `flujo.mjs` (fuera del repo) → 19/19 OK.
