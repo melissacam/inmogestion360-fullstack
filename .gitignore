@@ -19,3 +19,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Archivos subidos por la API (Fase 2)
+uploads/
+backend/uploads/
