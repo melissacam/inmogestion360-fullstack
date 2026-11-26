@@ -3,7 +3,7 @@
 Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actualiza al cerrar cada fase.
 
 - **Instrucciones completas:** `PROMPT_FASE2_FullStack.md`, en la carpeta padre `P1H1-Angular-Moviliarios/` (fuera del repositorio porque contiene la URI de Atlas con credenciales).
-- **Método:** al cerrar cada fase se compila, se ejecutan las pruebas, se hace commit y se espera el «continuar» de la usuaria. Las capturas se toman sólo en la Fase H.
+- **Método (alcance reducido, 26-nov-2026):** se implementa sólo lo mínimo de la guía; las fases C–H se hacen seguidas: al cerrar cada una se compila, se hace commit y se actualiza este archivo. Sin throttler nuevo, tareas programadas, PDF ni migración de pantallas de la Fase 1 a Material. Las capturas se toman sólo en la Fase H.
 - **Fase 1 (entregable anterior):** `../inmogestion360/`. No se modifica.
 
 ## Estado
@@ -12,11 +12,11 @@ Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actuali
 |---|---|---|---|
 | A | Backend NestJS (config, Mongoose, ValidationPipe, filtro de errores, Swagger, paginación) + migración de los módulos de la Fase 1; front de la Fase 1 funcionando contra `/api/v1` | ✅ Completa (26-nov-2026) | `feat(fase-a)` |
 | B | Auth JWT, usuarios, roles, guards, bcrypt, throttler; login, guardas y menú por rol en el front | ✅ Completa (26-nov-2026) | `feat(fase-b)` |
-| C | Arrendatarios, contratos (activar/renovar/finalizar/cancelar), disponibilidad, transacciones | ⏳ Siguiente | |
-| D | Pagos (abonos parciales, vencidos) y garantías con movimientos | Pendiente | |
+| C | Arrendatarios (CRUD + historial), contratos (activar/renovar/finalizar/cancelar en transacción), solapamiento 409, estado del inmueble; esquemas de pagos y garantías (cuotas y garantía se generan al activar) | ✅ Completa (26-nov-2026) | `feat(fase-c)` |
+| D | Pagos (abonos parciales, vencidos) y garantías con movimientos | ⏳ Siguiente | |
 | E | Imágenes por API (multipart, formato y tamaño) | Pendiente | |
 | F | Back Office con Angular Material + portal del arrendatario | Pendiente | |
-| G | Dashboard administrativo, consultas 13.1, reportes PDF/Excel | Pendiente | |
+| G | Dashboard administrativo, consultas 13.1, reportes Excel | Pendiente | |
 | H | Semilla con mínimos, Postman + newman, e2e, README, GitHub, informe, guía de sustentación, capturas | Pendiente | |
 
 ## Decisiones tomadas
@@ -74,4 +74,6 @@ Usuarios de la semilla (contraseñas = `SEED_PASSWORD_*` de `backend/.env`, no s
 
 ## Próximo paso
 
-**Fase C — Arrendatarios, contratos y disponibilidad**: CRUD de arrendatarios (identificación ecuatoriana o pasaporte, referencias), contratos con código `CTR-2026-0001`, canon pactado, estados `pendiente/activo/finalizado/cancelado` y acciones activar / renovar / finalizar / cancelar en **transacciones**, sin solapamiento de contratos por inmueble (409), estado del inmueble sincronizado; enlazar los 2 usuarios arrendatarios; filtro por `arrendatarioId` del token (403 si es ajeno).
+**Fase D — Pagos y garantías**: endpoints `/pagos` (listar con estado efectivo, `POST /pagos/:id/abonos` sin superar el saldo) y `/garantias` (`POST /garantias/:id/movimientos`: descuento con justificación, devolución ≤ saldo). Las cuotas (`pagos`, índice único contrato+periodo) y la garantía ya se crean al activar (`contratos.service.ts › abrir`). Prueba rápida del flujo: script `flujo.mjs` (fuera del repo) contra la API.
+
+Notas de la Fase C: renovar = contrato nuevo activo enlazado (`contratoAnteriorId`) + el anterior finalizado; la garantía con saldo se traslada (devolución en la anterior, recepción en la nueva). Al finalizar/cancelar se borran las cuotas futuras sin abonos. `GET /arrendatarios/mi-historial` (rol arrendatario) alimenta el portal.

@@ -185,6 +185,10 @@ export class InmueblesService {
    */
   async eliminar(id: string) {
     const inmueble = await obtenerOFallar(this.inmuebles, id, 'Inmueble');
+    const contratos = await this.inmuebles.db.collection('contratos').countDocuments({ inmuebleId: inmueble._id });
+    if (contratos > 0) {
+      throw conflicto(`No se puede eliminar ${inmueble.referencia}: tiene ${contratos} contrato(s) de arrendamiento`, { contratos }, 'INTEGRITY');
+    }
     let historicas = 0;
     await this.conexion.transaction(async (session) => {
       const activas = await this.visitasActivas(id, session);

@@ -70,3 +70,23 @@ export const PATRONES = {
   hora: /^([01]\d|2[0-3]):[0-5]\d$/,
   objectId: /^[a-f\d]{24}$/i,
 } as const;
+
+// ─────────────────────────── Fase 2: arrendamiento ───────────────────────────
+
+export const ESTADOS_ARRENDATARIO = ['activo', 'inactivo'] as const;
+export type EstadoArrendatario = (typeof ESTADOS_ARRENDATARIO)[number];
+
+export const ESTADOS_CONTRATO = ['pendiente', 'activo', 'finalizado', 'cancelado'] as const;
+export type EstadoContrato = (typeof ESTADOS_CONTRATO)[number];
+
+export const ESTADOS_PAGO = ['pendiente', 'parcial', 'pagado', 'vencido'] as const;
+export type EstadoPago = (typeof ESTADOS_PAGO)[number];
+
+export const METODOS_PAGO = ['efectivo', 'transferencia', 'deposito', 'tarjeta', 'cheque'] as const;
+export type MetodoPago = (typeof METODOS_PAGO)[number];
+
+export const TIPOS_MOVIMIENTO_GARANTIA = ['recepcion', 'descuento', 'devolucion'] as const;
+export type TipoMovimientoGarantia = (typeof TIPOS_MOVIMIENTO_GARANTIA)[number];
+
+/** Código de contrato CTR-AAAA-NNNN. */
+export const PATRON_CODIGO_CONTRATO = /^CTR-\d{4}-\d{4}$/;

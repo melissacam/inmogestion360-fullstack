@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ArrendatariosModule } from './arrendatarios/arrendatarios.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ContratosModule } from './contratos/contratos.module.js';
 import { ClientesModule } from './clientes/clientes.module.js';
 import { CommonModule } from './common/common.module.js';
 import { validarEntorno, type VariablesEntorno } from './config/entorno.js';
@@ -40,6 +42,8 @@ export const InfraestructuraModules = [
     InmueblesModule,
     VisitasModule,
     EstadisticasModule,
+    ArrendatariosModule,
+    ContratosModule,
   ],
 })
 export class AppModule {}

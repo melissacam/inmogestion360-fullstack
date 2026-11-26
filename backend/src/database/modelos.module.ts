@@ -1,5 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { Arrendatario, ArrendatarioSchema } from '../arrendatarios/arrendatario.schema.js';
+import { Contrato, ContratoSchema } from '../contratos/contrato.schema.js';
+import { Garantia, GarantiaSchema } from '../garantias/garantia.schema.js';
+import { Pago, PagoSchema } from '../pagos/pago.schema.js';
 import { Cliente, ClienteSchema } from '../clientes/cliente.schema.js';
 import { Inmueble, InmuebleSchema } from '../inmuebles/schemas/inmueble.schema.js';
 import { SUBTIPOS } from '../inmuebles/schemas/subtipos.schema.js';
@@ -22,6 +26,10 @@ const modelos = MongooseModule.forFeature([
   { name: Inmueble.name, schema: InmuebleSchema, discriminators: SUBTIPOS.map(({ name, value, schema }) => ({ name, value, schema })) },
   { name: Visita.name, schema: VisitaSchema },
   { name: Usuario.name, schema: UsuarioSchema },
+  { name: Arrendatario.name, schema: ArrendatarioSchema },
+  { name: Contrato.name, schema: ContratoSchema },
+  { name: Pago.name, schema: PagoSchema },
+  { name: Garantia.name, schema: GarantiaSchema },
 ]);
 
 @Global()
