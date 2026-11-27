@@ -6,7 +6,84 @@ Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas
 
 Documentos relacionados: [`GUIA_DEMO.md`](GUIA_DEMO.md) (pasos de la demostración), [`diagrama-clases.mmd`](diagrama-clases.mmd) / [`.png`](diagrama-clases.png) / [`.svg`](diagrama-clases.svg), [`ESTRUCTURA.txt`](ESTRUCTURA.txt), [`capturas/INDICE.md`](capturas/INDICE.md), [`ejemplos/`](ejemplos/) (ficha y resumen en PDF, CSV).
 
-> **Fase 2 Full Stack (en curso).** Este repositorio (`inmogestion360-fullstack`) amplía la Fase 1. Las secciones 1–10 describen todavía la Fase 1; las partes que ya cambiaron se resumen en las secciones «Fase 2 · …» siguientes (A: backend NestJS; B: autenticación y autorización), y el informe completo de la Fase 2 (arquitectura, roles, matriz RF-11…RF-24, casos 13.1) se redacta en la Fase H. Avance fase a fase: [`PROGRESO_FASE2.md`](PROGRESO_FASE2.md).
+> **Fase 2 Full Stack.** Este repositorio (`inmogestion360-fullstack`) amplía la Fase 1. La sección siguiente resume la Fase 2 completa. Las secciones «Fase 2 · Fase A/B» documentan el backend NestJS y la autenticación. Las secciones 1–10 describen la Fase 1, que se conserva. El avance fase a fase está en [`PROGRESO_FASE2.md`](PROGRESO_FASE2.md).
+
+## Fase 2 · Resumen (fases A–H)
+
+### Arquitectura
+
+```
+Angular 22 (SPA) ──HTTP /api/v1 + Bearer JWT──▶ NestJS 12 (módulos por dominio) ──Mongoose 9──▶ MongoDB Atlas (inmogestion360_fs)
+ ├─ Fase 1: pantallas con signals (catálogo, mantenimiento, visitas…)        ├─ Guards globales: JwtAuthGuard + RolesGuard (@Public, @Roles)
+ ├─ Back Office /admin con Angular Material                                  ├─ ValidationPipe (class-validator) · filtro de errores común
+ └─ Portal del arrendatario /mi-cuenta                                       ├─ Transacciones en las acciones de contrato
+                                                                             └─ /uploads (estáticos) · Swagger /api/docs
+```
+
+Cada módulo de NestJS sigue la capa *controller → service → modelo Mongoose*. Los DTO validan la entrada y Swagger los documenta. Las respuestas tienen la forma `{ data }` o `{ data, meta }`. Los errores tienen la forma `{ statusCode, error, code, message, details?, path, timestamp }`.
+
+### Justificación de las tecnologías
+
+| Tecnología | Motivo |
+|---|---|
+| **NestJS** | Estructura modular con inyección de dependencias, guards, pipes y decoradores. Encaja con Angular (TypeScript, decoradores) y genera Swagger desde el código. |
+| **MongoDB + Mongoose** | Documentos que encajan con el dominio: cuotas con sus abonos embebidos, garantía con su historial de movimientos y herencia de inmuebles con *discriminators*. Atlas aporta el *replica set* que necesitan las transacciones. |
+| **JWT + bcrypt** | Sesión sin estado en el servidor (token HS256 de 8 h). Las contraseñas se guardan con hash bcrypt (coste 12) y nunca se devuelven. |
+| **Angular Material** | Tabla con paginador, diálogos, datepicker, snackbar y chips accesibles. Sólo se usa en el Back Office; las pantallas de la Fase 1 conservan su diseño. |
+| **exceljs** | Genera en el servidor un `.xlsx` con formato (encabezados, moneda, filas congeladas) a partir de las mismas consultas de la API. |
+| **Multer** | Recibe `multipart/form-data`. La imagen se valida por tipo declarado y por la firma real del archivo (*magic bytes*). |
+
+### Módulos nuevos
+
+| Módulo | Endpoints principales |
+|---|---|
+| Auth / Usuarios | `POST /auth/login` · `GET /auth/me` · `PATCH /auth/password` · CRUD `/usuarios` (sólo admin) |
+| Arrendatarios | CRUD `/arrendatarios` · `GET /arrendatarios/:id/historial` · `GET /arrendatarios/mi-historial` (portal) |
+| Contratos | CRUD `/contratos` · `POST /contratos/:id/activar` · `/renovar` · `/finalizar` · `/cancelar` |
+| Pagos | `GET /pagos` (filtros por estado, contrato, arrendatario, oficina y fechas) · `GET /pagos/:id` · `POST /pagos/:id/abonos` |
+| Garantías | `GET /garantias` (`conSaldo=true`) · `GET /garantias/:id` · `POST /garantias/:id/movimientos` |
+| Imágenes | `GET/POST /inmuebles/:id/imagenes` · `PATCH …/:imagenId/principal` · `DELETE …/:imagenId` |
+| Dashboard | `GET /dashboard`: 10 KPIs y 5 series calculadas con agregaciones |
+| Consultas 13.1 | `GET /consultas/{casas-disponibles, inmuebles-alquilados, contratos-por-vencer, arrendatarios-morosos, ingresos, historial-inmueble, oficinas-contratos, pagos-pendientes, ocupacion, garantias-pendientes}` |
+| Reportes | `GET /reportes/{contratos, ingresos, pagos, estado-cuenta, garantias, oficinas}/excel?desde&hasta&oficinaId&arrendatarioId` |
+
+### Roles
+
+| Recurso | Admin | Agente | Arrendatario | Anónimo |
+|---|---|---|---|---|
+| Catálogo (`GET /inmuebles`, oficinas), login, health | ✔ | ✔ | ✔ | ✔ |
+| Usuarios | ✔ | ✖ 403 | ✖ 403 | ✖ 401 |
+| Arrendatarios, imágenes, dashboard, consultas, reportes, CRUD de la Fase 1 | ✔ | ✔ | ✖ 403 | ✖ 401 |
+| Contratos, pagos, garantías: lectura | ✔ | ✔ | sólo los suyos (403 si son ajenos) | ✖ 401 |
+| Contratos, pagos, garantías: escritura y acciones | ✔ | ✔ | ✖ 403 | ✖ 401 |
+
+Un guard global exige el JWT, salvo en las rutas marcadas con `@Public()`. Una ruta protegida que no declara `@Roles()` queda reservada al personal. El frontend replica estas reglas con sus propias guardas de ruta y un interceptor que añade el token y, ante un 401, lleva a `/login`. Aun así, la autorización real es la del servidor.
+
+### Reglas de negocio de la Fase 2
+
+Todas se validan en el servidor. Las marcadas con † también se validan en los formularios del frontend.
+
+| Regla | Respuesta |
+|---|---|
+| `fechaFin` > `fechaInicio` † y `canonMensual` > 0 † | 400 |
+| No puede haber dos contratos **activos** superpuestos en el mismo inmueble (se comprueba al crear, editar, activar y renovar) | 409 `SCHEDULE_CONFLICT` |
+| Al activar, el inmueble pasa a «alquilado» y se generan las cuotas mensuales (índice único contrato + periodo) y la garantía | transacción |
+| Al finalizar o cancelar, el inmueble vuelve a «disponible» y se borran las cuotas futuras sin abonos | transacción |
+| Renovar crea un contrato nuevo activo enlazado (`contratoAnteriorId`), finaliza el anterior y traslada el saldo de la garantía | transacción |
+| No se borra un contrato con pagos (sólo se cancela); tampoco un inmueble o arrendatario con contratos | 409 `INTEGRITY` |
+| Un abono no puede superar el saldo de la cuota † | 400 |
+| La cuota queda pendiente, parcial o pagada según lo abonado. «Vencido» se calcula al consultar (vencimiento < hoy y saldo > 0) | — |
+| Un descuento de garantía requiere justificación †, y ni descuentos ni devoluciones pueden superar el saldo † | 400 |
+| Imágenes: JPG, PNG o WEBP (tipo declarado y firma real) de hasta 5 MB † | 400 / 413 |
+| Contraseñas: ≥ 12 caracteres con mayúscula, minúscula, número y símbolo † | 400 |
+
+### Verificación
+
+- `npm run build`: compilan el backend y el frontend.
+- `npm run test:e2e`: 27/27 (Vitest + supertest).
+- `npm run pruebas`: suites de la Fase 1 y de la Fase B.
+- Colección Postman, ejecutada con newman (ver `capturas/fase2`).
+- Los 10 casos 13.1 devuelven resultados con la semilla.
 
 ## Fase 2 · Backend NestJS (Fase A)
 

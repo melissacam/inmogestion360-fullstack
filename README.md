@@ -1,133 +1,111 @@
-# InmoGestión 360
+# InmoGestión 360 · Full Stack
 
-Plataforma web responsive de gestión inmobiliaria para una agencia con oficinas en varios cantones del Ecuador: catálogo, mantenimiento (CRUD), agenda de visitas, consultas avanzadas, dashboard en tiempo real y reportes imprimibles. Angular 22 + **NestJS 12** + MongoDB Atlas.
+Sistema de gestión inmobiliaria con arrendamientos para una agencia con oficinas en varios cantones del Ecuador.
+**Angular 22 + Angular Material** (frontend), **NestJS 12** (API REST) y **MongoDB Atlas** (base `inmogestion360_fs`).
 
-> **Fase 2 Full Stack: en curso.** Completadas: **Fase A** (backend reescrito en NestJS, API en `/api/v1`, Swagger en `/api/docs`, base `inmogestion360_fs`) y **Fase B** (login con JWT, roles admin / agente / arrendatario, guardas y menú según rol; el catálogo sigue siendo público). El resto del README describe todavía la Fase 1 y se reescribe en la Fase H.
->
-> **Usuarios de demostración** (los crea `npm run seed`; las contraseñas son las definidas en `backend/.env`, **entre comillas**, y no se publican en el repositorio):
->
-> | Rol | Correo | Contraseña (`backend/.env`) |
-> |---|---|---|
-> | Administrador | `admin@inmogestion360.ec` · `gerencia@inmogestion360.ec` | `SEED_PASSWORD_ADMIN` |
-> | Agente (OF-MCH / OF-GYE) | `agente.machala@inmogestion360.ec` · `agente.guayaquil@inmogestion360.ec` | `SEED_PASSWORD_AGENTE` |
-> | Arrendatario | `arrendatario1@inmogestion360.ec` · `arrendatario2@inmogestion360.ec` | `SEED_PASSWORD_ARRENDATARIO` | Avance y decisiones: [`docs/PROGRESO_FASE2.md`](docs/PROGRESO_FASE2.md) · backend: [`backend/README.md`](backend/README.md).
+- **Fase 1** (se conserva): catálogo público, mantenimiento (CRUD), agenda de visitas, consultas, dashboard y reportes imprimibles.
+- **Fase 2**: login con JWT y roles, arrendatarios, contratos (activar, renovar, finalizar, cancelar), pagos con abonos, garantías, subida de imágenes, un Back Office con Angular Material, un dashboard administrativo, 10 consultas del servidor, reportes en Excel y un portal para el arrendatario.
 
-- **Informe técnico:** [`docs/INFORME_TECNICO.md`](docs/INFORME_TECNICO.md) (arquitectura, matriz de cumplimiento, decisiones)
-- **Guía de demostración:** [`docs/GUIA_DEMO.md`](docs/GUIA_DEMO.md)
-- **Diagrama de clases:** [`docs/diagrama-clases.png`](docs/diagrama-clases.png) · [`.mmd`](docs/diagrama-clases.mmd) · [`.svg`](docs/diagrama-clases.svg)
-- **Capturas:** [`docs/capturas/INDICE.md`](docs/capturas/INDICE.md) · **Ejemplos de reportes:** [`docs/ejemplos/`](docs/ejemplos/)
+Documentación: [informe técnico](docs/INFORME_TECNICO.md) · [diagrama de clases de la Fase 2](docs/diagrama-clases-fase2.png) ([Fase 1](docs/diagrama-clases.png)) · [colección Postman](docs/postman/) · [capturas de la Fase 2](docs/capturas/fase2/INDICE.md) · [avance](docs/PROGRESO_FASE2.md)
 
 ## Requisitos
 
 | Herramienta | Versión usada |
 |---|---|
-| Node.js | 24.21.0 (LTS 22+ funciona) |
+| Node.js | 24.21.0 (22 LTS o superior) |
 | npm | 11.19.0 |
-| MongoDB | Atlas (o MongoDB 7+ local con *replica set*: la regla 7 usa transacciones) |
-| Navegador para pruebas, capturas y PDF | Microsoft Edge o Google Chrome instalados (playwright-core no descarga navegadores) |
-| Bash | Git Bash en Windows, para `backend/scripts/smoke-test.sh` |
+| MongoDB | Atlas, o MongoDB 7+ local con *replica set* (las acciones de contrato usan transacciones) |
+| Navegador (pruebas y capturas) | Microsoft Edge o Google Chrome instalado (`playwright-core` no descarga navegadores) |
 
-## Instalación
+## Instalación y configuración
 
 ```bash
 cd inmogestion360-fullstack
-npm run install:all          # raíz + backend + frontend
-cp backend/.env.example backend/.env   # y completar MONGODB_URI (base inmogestion360_fs), JWT_SECRET y contraseñas de la semilla
-npm run check:db             # prueba la conexión con Atlas
-npm run seed                 # carga los datos de demostración
-npm run dev                  # API :3000 + web :4200
+npm run install:all                      # raíz + backend + frontend
+cp backend/.env.example backend/.env     # completar los valores (ver tabla)
+npm run check:db                         # prueba la conexión con Atlas
+npm run seed                             # carga los datos de demostración
+npm run dev                              # API :3000 + web :4200
 ```
 
-Abrir **http://localhost:4200**. La API queda en **http://localhost:3000/api/v1** (`/api/v1/health` para comprobarla) y Swagger en **http://localhost:3000/api/docs**.
+### `backend/.env`
 
-## Variables de entorno (`backend/.env`)
+`backend/.env` no se versiona (está en `.gitignore`). Escriba las contraseñas **entre comillas**: dotenv toma un `#` sin comillas como el inicio de un comentario.
 
-| Variable | Ejemplo | Descripción |
+| Variable | Descripción |
+|---|---|
+| `MONGODB_URI` | URI de Atlas con la base `inmogestion360_fs` |
+| `PORT` | Puerto de la API (`3000`) |
+| `CORS_ORIGIN` | Origen permitido (`http://localhost:4200`) |
+| `JWT_SECRET` | Secreto HS256 de 64 bytes en hex: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` |
+| `JWT_EXPIRES_IN` | Vigencia del token (`8h`) |
+| `SEED_PASSWORD_ADMIN` / `_AGENTE` / `_ARRENDATARIO` | Contraseñas de los usuarios demo: ≥ 12 caracteres, con mayúscula, minúscula, número y símbolo |
+| `UPLOADS_DIR` / `MAX_UPLOAD_MB` | Carpeta de las imágenes subidas (`uploads`) y tamaño máximo (`5`) |
+
+### Semilla (`npm run seed`)
+
+La semilla vacía las colecciones y vuelve a cargar los datos. Las fechas se calculan a partir del día en que se ejecuta. Crea 5 oficinas, 10 propietarios, 8 clientes, 25 inmuebles, 20 visitas y 15 arrendatarios. También crea 20 contratos:
+
+- 11 activos, 3 de ellos vencen en los próximos 30 días
+- 4 finalizados, uno de ellos renovado
+- 2 cancelados
+- 3 pendientes
+
+Los contratos generan 195 cuotas (pagadas, parciales, pendientes y vencidas) y 16 garantías con descuentos y devoluciones. Además se crean 6 usuarios.
+
+### Usuarios demo
+
+Las contraseñas son las de `backend/.env`.
+
+| Rol | Correos | Contraseña |
 |---|---|---|
-| `MONGODB_URI` | `mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/inmogestion360?appName=Cluster0` | Conexión a Atlas (base `inmogestion360`). **No se versiona**: `backend/.env` está en `.gitignore` |
-| `PORT` | `3000` | Puerto de la API |
-| `CORS_ORIGIN` | `http://localhost:4200` | Único origen permitido |
-
-Si Atlas rechaza la conexión, revisar *Network Access* (IP permitida). `npm --prefix backend run check:db` muestra el diagnóstico por servidor (la URI se imprime enmascarada).
-
-## Scripts (raíz)
-
-| Script | Qué hace |
-|---|---|
-| `npm run dev` | API (tsx watch) y web (`ng serve` con proxy `/api` → `:3000`) a la vez con concurrently |
-| `npm run seed` | Limpia y carga la semilla: 4 oficinas, 6 propietarios, 8 clientes, 18 inmuebles, 15 visitas (fechas relativas a hoy) |
-| `npm run pruebas` | **Todas las pruebas** (humo de la API + E2E de cada fase), sembrando antes de cada suite; da el total. Requiere `npm run dev` |
-| `npm run test:humo` | Sólo las pruebas de humo de la API (curl) |
-| `npm run build` | Compila backend (`tsc`) y frontend (`ng build`) |
-| `npm run capturas` | Genera las 32 capturas de `docs/capturas/` (requiere `npm run dev` y la semilla) |
-| `npm run ejemplos` | Genera `docs/ejemplos/` (ficha y resumen en PDF A4, CSV) |
-| `npm run diagrama` | Exporta el diagrama Mermaid a PNG (escala 3, fondo blanco) y SVG |
-| `npm run estructura` | Regenera `docs/ESTRUCTURA.txt` |
-| `npm run install:all` | Instala las dependencias de los tres `package.json` |
-
-## Dependencias (versiones exactas instaladas)
-
-### Frontend (`frontend/`)
-| Paquete | Versión |
-|---|---|
-| @angular/core · common · compiler · forms · platform-browser · router | 22.2.6 |
-| @angular/build · @angular/cli | 22.2.7 |
-| @angular/compiler-cli | 22.2.6 |
-| chart.js | 4.6.1 |
-| rxjs | 7.8.2 |
-| tslib | 2.9.1 |
-| @fontsource-variable/inter | 5.3.0 |
-| typescript *(dev, la del CLI de Angular)* | 6.0.3 |
-| vitest *(dev)* | 4.1.12 |
-| jsdom *(dev)* | 28.1.0 |
-| prettier *(dev)* | 3.10.1 |
-
-### Backend (`backend/`)
-| Paquete | Versión |
-|---|---|
-| express | 5.3.0 |
-| mongoose | 8.24.10 |
-| zod | 4.6.7 |
-| helmet | 8.3.0 |
-| cors | 2.8.6 |
-| morgan | 1.12.1 |
-| dotenv | 18.0.10 |
-| typescript *(dev)* | 7.0.2 |
-| tsx *(dev)* | 4.23.15 |
-| @types/node *(dev)* | 26.6.6 |
-| @types/express *(dev)* | 5.0.6 |
-| @types/cors *(dev)* | 2.8.19 |
-| @types/morgan *(dev)* | 1.9.10 |
-
-### Raíz
-| Paquete | Versión |
-|---|---|
-| concurrently *(dev)* | 10.0.7 |
-| playwright-core *(dev)* | 1.65.1 |
-
-## Estructura
-
-```
-inmogestion360/
-├── backend/     Node.js + Express 5 + TypeScript + Mongoose 8 (config · models · schemas · services · controllers · routes · middlewares)
-│   └── scripts/smoke-test.sh     pruebas de humo de la API
-├── frontend/    Angular 22 (core · shared · features), estilos en src/styles
-├── docs/        informe técnico, guía de demo, diagrama de clases, estructura, capturas, ejemplos
-├── scripts/     pruebas, capturas, ejemplos, diagrama, estructura (Node + playwright-core)
-├── tests/e2e/   pruebas E2E por fase (Playwright, sin capturas)
-└── package.json scripts de la raíz
-```
-
-Árbol completo en [`docs/ESTRUCTURA.txt`](docs/ESTRUCTURA.txt).
+| Administrador | `admin@inmogestion360.ec` · `gerencia@inmogestion360.ec` | `SEED_PASSWORD_ADMIN` |
+| Agente | `agente.machala@inmogestion360.ec` (OF-MCH) · `agente.guayaquil@inmogestion360.ec` (OF-GYE) | `SEED_PASSWORD_AGENTE` |
+| Arrendatario | `arrendatario1@inmogestion360.ec` (Lucía Torres) · `arrendatario2@inmogestion360.ec` (Mateo Rivas) | `SEED_PASSWORD_ARRENDATARIO` |
 
 ## URLs
 
 | URL | Qué es |
 |---|---|
-| http://localhost:4200/dashboard | Inicio (dashboard) |
-| http://localhost:4200/catalogo | Catálogo (`/catalogo/:id` detalle; `?favoritos=1`) |
-| http://localhost:4200/mantenimiento/inmuebles | Mantenimiento (inmuebles, propietarios, oficinas, clientes) |
-| http://localhost:4200/visitas | Agenda (`/visitas/historial/inmueble?id=…`, `/visitas/historial/cliente?id=…`) |
-| http://localhost:4200/consultas | Consultas avanzadas y casos de demostración |
-| http://localhost:4200/reportes | Resumen filtrable (`/reportes/ficha/:id` ficha imprimible) |
-| http://localhost:3000/api | API REST (endpoints en el informe técnico, §4) |
+| http://localhost:4200/login | Inicio de sesión |
+| http://localhost:4200/admin | **Back Office** (admin y agente): dashboard, contratos, arrendatarios, pagos, garantías, imágenes, consultas, reportes y usuarios (sólo admin) |
+| http://localhost:4200/mi-cuenta | Portal del arrendatario: sus contratos, pagos y garantía |
+| http://localhost:4200/catalogo | Catálogo público (Fase 1) |
+| http://localhost:4200/mantenimiento · /visitas · /dashboard · /reportes | Pantallas de la Fase 1 (también enlazadas desde el Back Office) |
+| http://localhost:3000/api/v1 | API REST (`/api/v1/health` para comprobarla) |
+| http://localhost:3000/api/docs | Swagger |
+| http://localhost:3000/uploads/… | Imágenes subidas |
+
+## Scripts (raíz)
+
+| Script | Qué hace |
+|---|---|
+| `npm run dev` | API (`nest start --watch`) y web (`ng serve`, con proxy `/api` y `/uploads` → `:3000`) |
+| `npm run build` | Compila el backend y el frontend |
+| `npm run seed` | Recarga la semilla |
+| `npm run test:e2e` | Pruebas e2e de NestJS (Vitest + supertest) |
+| `npm run pruebas` | Humo de la API y pruebas E2E de cada fase (requiere `npm run dev`) |
+| `npm run diagrama` | Exporta un diagrama de Mermaid a PNG/SVG (`-- --nombre=diagrama-clases-fase2`) |
+| `node scripts/capturas-fase2.mjs` | Regenera las capturas de `docs/capturas/fase2/` |
+
+## Postman
+
+Importe `docs/postman/InmoGestion360.postman_collection.json` y el entorno `InmoGestion360.postman_environment.json`. Complete en el entorno las tres contraseñas (no se guardan en el repositorio) y ejecute las carpetas en orden: login → CRUD → flujo completo → casos inválidos (401, 403, 409 por solapamiento, 400 por fechas, 400 por abono mayor al saldo y 409 al borrar un contrato con pagos).
+
+## Estructura
+
+```
+inmogestion360-fullstack/
+├── backend/    NestJS 12 · módulos: auth, usuarios, oficinas, propietarios, clientes, inmuebles, visitas,
+│               arrendatarios, contratos, pagos, garantias, imagenes, dashboard, consultas, reportes
+├── frontend/   Angular 22 · core, shared, features (Fase 1) y features/backoffice (Angular Material)
+├── docs/       informe técnico, diagramas, Postman, capturas
+├── scripts/    pruebas, capturas, diagrama
+└── tests/e2e/  pruebas E2E de la Fase 1 (Playwright)
+```
+
+## Dependencias principales
+
+**Backend:** @nestjs/core 12.6.2 · mongoose 9.13.1 · @nestjs/mongoose 12.0.1 · @nestjs/jwt 12.0.5 · @nestjs/passport 12.0.2 · @nestjs/swagger 12.1.2 · bcrypt 6.0.0 · class-validator 0.15.1 · exceljs 4.4.0 · multer 2.5.0 · helmet 8.3.0
+
+**Frontend:** @angular/core 22.2.6 · @angular/material 22.3.0 · @angular/cdk 22.3.0 · chart.js 4.6.1 · rxjs 7.8.2

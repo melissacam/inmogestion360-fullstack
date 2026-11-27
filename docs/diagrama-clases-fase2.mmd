@@ -1,0 +1,146 @@
+%% InmoGestión 360 — Diagrama de clases de la Fase 2 (seguridad y arrendamiento)
+%% Las clases de la Fase 1 (Inmueble y subclases, Oficina, Propietario, Cliente, Visita) están en diagrama-clases.mmd;
+%% aquí se muestran resumidas sólo para las asociaciones.
+%% PNG/SVG: npm run diagrama -- --nombre=diagrama-clases-fase2
+classDiagram
+  direction TB
+
+  class Usuario {
+    +ObjectId _id
+    +string email «único»
+    -string passwordHash «bcrypt»
+    +string nombres
+    +Rol rol
+    +ObjectId oficinaId «agente»
+    +ObjectId arrendatarioId «arrendatario»
+    +bool activo
+  }
+  class Arrendatario {
+    +ObjectId _id
+    +string identificacion «único»
+    +string nombres
+    +string apellidos
+    +string telefono
+    +string email
+    +string direccion
+    +string ocupacion
+    +EstadoArrendatario estado
+  }
+  class Referencia {
+    <<value object>>
+    +string nombre
+    +string telefono
+    +string relacion
+  }
+  class Contrato {
+    +ObjectId _id
+    +string codigo «único, CTR-AAAA-NNNN»
+    +string fechaInicio
+    +string fechaFin «> fechaInicio»
+    +number canonMensual «> 0»
+    +number garantia
+    +int diaVencimiento «1–28»
+    +string condiciones
+    +string observaciones
+    +EstadoContrato estado
+    +ObjectId contratoAnteriorId
+    +activar() «transacción»
+    +renovar() «transacción»
+    +finalizar() «transacción»
+    +cancelar() «transacción»
+  }
+  class Pago {
+    +ObjectId _id
+    +string periodo «AAAA-MM»
+    +int numeroCuota
+    +string fechaVencimiento
+    +number monto
+    +number pagado
+    +EstadoPago estado
+    +saldo() number
+  }
+  class Abono {
+    <<value object>>
+    +string fecha
+    +number monto «≤ saldo»
+    +MetodoPago metodo
+    +string comprobante
+    +string observacion
+  }
+  class Garantia {
+    +ObjectId _id
+    +number montoRecibido
+    +number totalDescuentos
+    +number totalDevuelto
+    +number saldo «por devolver»
+  }
+  class MovimientoGarantia {
+    <<value object>>
+    +TipoMovimiento tipo
+    +number monto «≤ saldo»
+    +string fecha
+    +string justificacion
+  }
+  class ImagenSubida {
+    +ObjectId _id
+    +string archivo
+    +string url «/uploads/…»
+    +string mime «jpg, png, webp»
+    +int tamano «≤ 5 MB»
+    +bool principal
+  }
+  class Inmueble {
+    <<abstract · Fase 1>>
+    +string referencia
+    +EstadoInmueble estado
+  }
+  class Oficina {
+    <<Fase 1>>
+    +string codigo
+  }
+  class Propietario {
+    <<Fase 1>>
+    +string cedula
+  }
+  class Rol {
+    <<enumeration>>
+    admin
+    agente
+    arrendatario
+  }
+  class EstadoContrato {
+    <<enumeration>>
+    pendiente
+    activo
+    finalizado
+    cancelado
+  }
+  class EstadoPago {
+    <<enumeration>>
+    pendiente
+    parcial
+    pagado
+    vencido «calculado»
+  }
+
+  Arrendatario "1" *-- "0..5" Referencia : referencias
+  Pago "1" *-- "0..*" Abono : abonos
+  Garantia "1" *-- "1..*" MovimientoGarantia : movimientos
+  Inmueble "1" --> "0..*" Contrato : se alquila en
+  Arrendatario "1" --> "0..*" Contrato : firma
+  Propietario "1" --> "0..*" Contrato : arrienda
+  Oficina "1" --> "0..*" Contrato : gestiona
+  Contrato "1" --> "1..*" Pago : genera cuotas al activarse
+  Contrato "1" --> "0..1" Garantia : tiene
+  Contrato "0..1" --> "0..1" Contrato : renovado por
+  Inmueble "1" --> "0..*" ImagenSubida : imágenes
+  Usuario "0..1" --> "0..1" Arrendatario : vinculado a
+  Usuario "0..*" --> "0..1" Oficina : trabaja en
+  Usuario ..> Rol
+  Contrato ..> EstadoContrato
+  Pago ..> EstadoPago
+
+  note for Contrato "Sin contratos ACTIVOS superpuestos en el mismo inmueble (409).
+Activar ⇒ inmueble alquilado; finalizar/cancelar ⇒ disponible.
+No se borra si tiene pagos (sólo se cancela)."
+  note for Pago "Índice ÚNICO {contratoId, periodo}."

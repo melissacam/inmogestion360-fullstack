@@ -1,0 +1,268 @@
+{
+  "info": {
+    "name": "InmoGestión 360 · API Fase 2",
+    "description": "Login por rol, CRUD básicos, flujo completo (inmueble → arrendatario → contrato → activar → pago → dashboard) y casos inválidos rechazados por el servidor. Ejecute las carpetas en orden con el entorno InmoGestion360.postman_environment.json (complete las contraseñas localmente: no se guardan en el repositorio).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+  "variable": [],
+  "item": [
+    {
+      "name": "1. Autenticación",
+      "item": [
+        {
+          "name": "Login admin",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 con JWT', () => pm.response.to.have.status(200));",
+            "pm.environment.set('token', pm.response.json().data.accessToken);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"{{adminEmail}}\", \"password\": \"{{adminPassword}}\" }" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login agente",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 con JWT', () => pm.response.to.have.status(200));",
+            "pm.environment.set('tokenAgente', pm.response.json().data.accessToken);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"{{agenteEmail}}\", \"password\": \"{{agentePassword}}\" }" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login arrendatario",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 con JWT', () => pm.response.to.have.status(200));",
+            "pm.environment.set('tokenArrendatario', pm.response.json().data.accessToken);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"email\": \"{{arrendatarioEmail}}\", \"password\": \"{{arrendatarioPassword}}\" }" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Mi perfil (GET /auth/me)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "2. CRUD básicos",
+      "item": [
+        {
+          "name": "Catálogo público de inmuebles (sin token)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 paginado', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().meta).to.have.property('total'); });"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/inmuebles?page=1&limit=5&sort=referencia:asc" }
+        },
+        {
+          "name": "Listar oficinas (guarda oficinaId)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "pm.environment.set('oficinaId', pm.response.json().data[0]._id);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/oficinas?limit=10" }
+        },
+        {
+          "name": "Listar propietarios (guarda propietarioId)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "pm.environment.set('propietarioId', pm.response.json().data[0]._id);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/propietarios?limit=10" }
+        },
+        {
+          "name": "Listar arrendatarios",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/arrendatarios?page=1&limit=10&estado=activo" }
+        },
+        {
+          "name": "Listar contratos activos",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/contratos?estado=activo&limit=10" }
+        },
+        {
+          "name": "Listar pagos vencidos",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/pagos?estado=vencido&limit=10" }
+        },
+        {
+          "name": "Listar garantías por devolver",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/garantias?conSaldo=true" }
+        },
+        {
+          "name": "Listar usuarios (admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/usuarios" }
+        },
+        {
+          "name": "Consulta 13.1 · contratos por vencer (30 días)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/consultas/contratos-por-vencer?dias=30" }
+        }
+      ]
+    },
+    {
+      "name": "3. Flujo completo",
+      "item": [
+        {
+          "name": "3.1 Registrar inmueble",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["pm.environment.set('refNum', Math.floor(1000 + Math.random() * 9000));"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('201 creado', () => pm.response.to.have.status(201));",
+              "pm.environment.set('inmuebleId', pm.response.json().data._id);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"referencia\": \"INM-PM-{{refNum}}\",\n  \"tipo\": \"casa\",\n  \"superficie\": 120,\n  \"direccion\": \"Calle de prueba 123\",\n  \"ciudad\": \"Machala\",\n  \"canton\": \"Machala\",\n  \"zona\": \"Centro\",\n  \"descripcion\": \"Inmueble creado desde Postman\",\n  \"estado\": \"disponible\",\n  \"modalidad\": \"alquiler\",\n  \"precio\": { \"alquilerMensual\": 450 },\n  \"imagenPrincipal\": \"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&q=80\",\n  \"galeria\": [],\n  \"habitaciones\": 3,\n  \"banos\": 2,\n  \"plantas\": 1,\n  \"garaje\": true,\n  \"patio\": true,\n  \"propietarioId\": \"{{propietarioId}}\",\n  \"oficinaResponsableId\": \"{{oficinaId}}\",\n  \"oficinaLlavesId\": null\n}" },
+            "url": "{{baseUrl}}/inmuebles"
+          }
+        },
+        {
+          "name": "3.2 Registrar arrendatario",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": ["pm.environment.set('cedula', String(Math.floor(1000000000 + Math.random() * 8999999999)).slice(0, 10));"] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('201 creado', () => pm.response.to.have.status(201));",
+              "pm.environment.set('arrendatarioId', pm.response.json().data._id);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"identificacion\": \"{{cedula}}\",\n  \"nombres\": \"Paula\",\n  \"apellidos\": \"Postman Prueba\",\n  \"telefono\": \"0991234567\",\n  \"email\": \"paula.postman@correo.ec\",\n  \"direccion\": \"Machala\",\n  \"ocupacion\": \"Analista\",\n  \"referencias\": [{ \"nombre\": \"Pedro Prueba\", \"telefono\": \"0997654321\", \"relacion\": \"Hermano\" }]\n}" },
+            "url": "{{baseUrl}}/arrendatarios"
+          }
+        },
+        {
+          "name": "3.3 Crear contrato (pendiente)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 pendiente', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().data.estado).to.eql('pendiente'); });",
+            "pm.environment.set('contratoId', pm.response.json().data._id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"inmuebleId\": \"{{inmuebleId}}\",\n  \"arrendatarioId\": \"{{arrendatarioId}}\",\n  \"fechaInicio\": \"2027-01-01\",\n  \"fechaFin\": \"2027-12-31\",\n  \"canonMensual\": 450,\n  \"garantia\": 450,\n  \"diaVencimiento\": 5,\n  \"condiciones\": \"Pago mensual anticipado\"\n}" },
+            "url": "{{baseUrl}}/contratos"
+          }
+        },
+        {
+          "name": "3.4 Activar contrato (genera cuotas y garantía)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 activo', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.estado).to.eql('activo'); });"
+          ] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/contratos/{{contratoId}}/activar" }
+        },
+        {
+          "name": "3.5 Cuotas del contrato (guarda pagoId)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('12 cuotas', () => pm.expect(pm.response.json().meta.total).to.eql(12));",
+            "pm.environment.set('pagoId', pm.response.json().data[0]._id);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/pagos?contratoId={{contratoId}}&sort=fechaVencimiento:asc" }
+        },
+        {
+          "name": "3.6 Registrar abono parcial",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 parcial', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().data.estado).to.eql('parcial'); pm.expect(pm.response.json().data.saldo).to.eql(250); });"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"monto\": 200, \"metodo\": \"transferencia\", \"comprobante\": \"TRF-POSTMAN-1\", \"observacion\": \"Primer abono\" }" },
+            "url": "{{baseUrl}}/pagos/{{pagoId}}/abonos"
+          }
+        },
+        {
+          "name": "3.7 Consultar dashboard",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 con KPIs', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.kpis).to.have.property('contratosActivos'); });"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" }
+        }
+      ]
+    },
+    {
+      "name": "4. Casos inválidos",
+      "item": [
+        {
+          "name": "401 · sin token",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/contratos" }
+        },
+        {
+          "name": "403 · agente intenta listar usuarios",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAgente}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios"
+          }
+        },
+        {
+          "name": "403 · arrendatario ve un contrato ajeno",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenArrendatario}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/contratos/{{contratoId}}"
+          }
+        },
+        {
+          "name": "409 · contrato superpuesto en el mismo inmueble",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"inmuebleId\": \"{{inmuebleId}}\",\n  \"arrendatarioId\": \"{{arrendatarioId}}\",\n  \"fechaInicio\": \"2027-06-01\",\n  \"fechaFin\": \"2028-05-31\",\n  \"canonMensual\": 450,\n  \"garantia\": 450,\n  \"diaVencimiento\": 5\n}" },
+            "url": "{{baseUrl}}/contratos"
+          }
+        },
+        {
+          "name": "400 · fechaFin anterior a fechaInicio",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"inmuebleId\": \"{{inmuebleId}}\",\n  \"arrendatarioId\": \"{{arrendatarioId}}\",\n  \"fechaInicio\": \"2029-06-01\",\n  \"fechaFin\": \"2029-01-31\",\n  \"canonMensual\": 450,\n  \"garantia\": 450,\n  \"diaVencimiento\": 5\n}" },
+            "url": "{{baseUrl}}/contratos"
+          }
+        },
+        {
+          "name": "400 · abono mayor al saldo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"monto\": 9999, \"metodo\": \"efectivo\" }" },
+            "url": "{{baseUrl}}/pagos/{{pagoId}}/abonos"
+          }
+        },
+        {
+          "name": "409 · borrar un contrato con pagos",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/contratos/{{contratoId}}" }
+        }
+      ]
+    }
+  ]
+}

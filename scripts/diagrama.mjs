@@ -10,7 +10,8 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ORIGEN = path.join(RAIZ, 'docs/diagrama-clases.mmd');
+const NOMBRE = process.argv.find((a) => a.startsWith('--nombre='))?.split('=')[1] ?? 'diagrama-clases';
+const ORIGEN = path.join(RAIZ, `docs/${NOMBRE}.mmd`);
 const escala = Number(process.argv.find((a) => a.startsWith('--escala='))?.split('=')[1] ?? 3);
 const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js';
 
@@ -56,8 +57,8 @@ const svg = await page.evaluate(async (texto) => {
   await page.setViewportSize({ width: r.ancho + 80, height: r.alto + 80 });
   return r.svg;
 });
-await writeFile(path.join(RAIZ, 'docs/diagrama-clases.svg'), svg);
-await page.locator('#lienzo').screenshot({ path: path.join(RAIZ, 'docs/diagrama-clases.png'), omitBackground: false });
+await writeFile(path.join(RAIZ, `docs/${NOMBRE}.svg`), svg);
+await page.locator('#lienzo').screenshot({ path: path.join(RAIZ, `docs/${NOMBRE}.png`), omitBackground: false });
 const caja = await page.locator('#lienzo').boundingBox();
-console.log(`✔ docs/diagrama-clases.svg y .png (${Math.round(caja.width * escala)}×${Math.round(caja.height * escala)} px, escala ${escala})`);
+console.log(`✔ docs/${NOMBRE}.svg y .png (${Math.round(caja.width * escala)}×${Math.round(caja.height * escala)} px, escala ${escala})`);
 await browser.close();

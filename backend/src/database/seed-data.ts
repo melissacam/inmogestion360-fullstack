@@ -11,7 +11,7 @@ export const URL_ROTA = 'https://images.unsplash.com/photo-0000000000000-inmoges
 
 const galeria = (...items: [string, string][]) => items.map(([url, descripcion], orden) => ({ url, descripcion, orden }));
 
-// ───────────── Oficinas (4 cantones) ─────────────
+// ───────────── Oficinas (5 cantones) ─────────────
 export const oficinas = [
   {
     codigo: 'OF-MCH', nombre: 'InmoGestión Machala', ciudad: 'Machala', canton: 'Machala',
@@ -33,9 +33,14 @@ export const oficinas = [
     direccion: 'Av. Remigio Crespo Toral 3-45 y Av. Solano', telefono: '072885610',
     email: 'cuenca@inmogestion360.ec', responsable: 'Ing. Juan Pablo Cordero',
   },
+  {
+    codigo: 'OF-LOJ', nombre: 'InmoGestión Loja', ciudad: 'Loja', canton: 'Loja',
+    direccion: 'Av. Universitaria 12-40 y Mercadillo', telefono: '072570330',
+    email: 'loja@inmogestion360.ec', responsable: 'Lcda. Verónica Jaramillo',
+  },
 ] as const;
 
-// ───────────── Propietarios (6) ─────────────
+// ───────────── Propietarios (10) ─────────────
 export const propietarios = [
   { clave: 'P1', cedula: '0702345671', nombres: 'María Fernanda', apellidos: 'Aguilar Romero', telefono: '0987654321', email: 'mf.aguilar@correo.ec', direccion: 'Cdla. Las Brisas, Mz. 4 V. 12, Machala' },
   { clave: 'P2', cedula: '0703456782', nombres: 'Carlos Andrés', apellidos: 'Espinoza Loayza', telefono: '0991122334', email: 'carlos.espinoza@correo.ec', direccion: 'Calle Rocafuerte 1820 y Junín, Machala' },
@@ -43,6 +48,10 @@ export const propietarios = [
   { clave: 'P4', cedula: '0912345674', nombres: 'Jorge Luis', apellidos: 'Villacís Mendoza', telefono: '0993344556', email: 'jvillacis@correo.ec', direccion: 'Urdesa Central, Av. Víctor Emilio Estrada 812, Guayaquil' },
   { clave: 'P5', cedula: '0923456785', nombres: 'Ana Lucía', apellidos: 'Moreira Baquerizo', telefono: '0984455667', email: 'ana.moreira@correo.ec', direccion: 'Urb. Puerto Azul, Mz. C-12, Vía a la Costa, Guayaquil' },
   { clave: 'P6', cedula: '0102345676', nombres: 'Diego Sebastián', apellidos: 'Vintimilla Crespo', telefono: '0995566778', email: 'dvintimilla@correo.ec', direccion: 'Av. Ordóñez Lasso 4-120, Cuenca' },
+  { clave: 'P7', cedula: '1102345678', nombres: 'Teresa Beatriz', apellidos: 'Riofrío Castillo', telefono: '0986677889', email: 'teresa.riofrio@correo.ec', direccion: 'Calle Bolívar 9-55 y Rocafuerte, Loja' },
+  { clave: 'P8', cedula: '1103456789', nombres: 'Hernán Patricio', apellidos: 'Valdivieso Eguiguren', telefono: '0997788990', email: 'hvaldivieso@correo.ec', direccion: 'Av. Orillas del Zamora y Segundo Cueva Celi, Loja' },
+  { clave: 'P9', cedula: '0934561230', nombres: 'Mónica Alexandra', apellidos: 'Game Noboa', telefono: '0988899001', email: 'monica.game@correo.ec', direccion: 'Samborondón, Urb. Ciudad Celeste, Guayaquil' },
+  { clave: 'P10', cedula: '0708901237', nombres: 'Edison Fabricio', apellidos: 'Asanza Ramírez', telefono: '0999900112', email: 'edison.asanza@correo.ec', direccion: 'Cdla. Los Almendros, Machala' },
 ] as const;
 
 // ───────────── Clientes (8) ─────────────
@@ -57,7 +66,7 @@ export const clientes = [
   { clave: 'C8', cedula: '0124567898', nombres: 'Karla Estefanía', apellidos: 'Peña Vázquez', telefono: '0918901234', email: 'karla.pena@correo.ec', preferencias: { tipos: ['departamento', 'casa'], ciudades: ['Cuenca', 'Machala'], modalidad: 'ambas', presupuestoMax: 110000, notas: '' } },
 ] as const;
 
-// ───────────── Inmuebles (18) ─────────────
+// ───────────── Inmuebles (25) ─────────────
 // prop = clave de propietario; resp / llaves = código de oficina.
 export const inmuebles = [
   // Casas (5) — 3+ en Machala disponibles en venta entre 60.000 y 180.000
@@ -249,9 +258,81 @@ export const inmuebles = [
       puestosTrabajo: 4, salasReunion: 0, parqueaderos: 1, amoblada: true,
     },
   },
+
+  // Fase 2: inmuebles para los contratos de arrendamiento (7)
+  {
+    prop: 'P7', resp: 'OF-LOJ', llaves: null,
+    data: {
+      referencia: 'INM-LOJ-001', tipo: 'casa', superficie: 150, direccion: 'Barrio La Época, calle Lauro Guerrero 14-20', ciudad: 'Loja', canton: 'Loja', zona: 'La Época',
+      descripcion: 'Casa familiar con jardín frontal, cerca de la Universidad Nacional.', estado: 'disponible', modalidad: 'alquiler', precio: { alquilerMensual: 500 },
+      imagenPrincipal: img('1564013799919-ab600027ffc6'),
+      galeria: galeria([img('1484154218962-a197022b5858'), 'Cocina'], [img('1505691938895-1758d7feb511'), 'Dormitorio']),
+      habitaciones: 3, banos: 2, plantas: 2, garaje: true, patio: true,
+    },
+  },
+  {
+    prop: 'P7', resp: 'OF-LOJ', llaves: null,
+    data: {
+      referencia: 'INM-LOJ-002', tipo: 'departamento', superficie: 80, direccion: 'Av. 24 de Mayo y Azuay, Edif. Torres del Valle, 4A', ciudad: 'Loja', canton: 'Loja', zona: 'Centro',
+      descripcion: 'Departamento amoblado de dos dormitorios con vista al río Zamora.', estado: 'disponible', modalidad: 'alquiler', precio: { alquilerMensual: 400 },
+      imagenPrincipal: img('1522708323590-d24dbb6b0267'),
+      galeria: galeria([img('1560185007-cde436f6a4d0'), 'Sala'], [img('1540518614846-7eded433c457'), 'Dormitorio']),
+      piso: 4, habitaciones: 2, banos: 1, ascensor: true, alicuota: 35,
+    },
+  },
+  {
+    prop: 'P8', resp: 'OF-LOJ', llaves: null,
+    data: {
+      referencia: 'INM-LOJ-003', tipo: 'casa', superficie: 190, direccion: 'Urb. Zamora Huayco, calle Los Pinos', ciudad: 'Loja', canton: 'Loja', zona: 'Zamora Huayco',
+      descripcion: 'Casa en urbanización cerrada con amplio patio y BBQ.', estado: 'disponible', modalidad: 'venta', precio: { venta: 135000 },
+      imagenPrincipal: img('1600596542815-ffad4c1539a9'),
+      galeria: galeria([img('1600607687939-ce8a6c25118c'), 'Sala'], [img('1556909114-f6e7ad7d3136'), 'Cocina']),
+      habitaciones: 4, banos: 3, plantas: 2, garaje: true, patio: true,
+    },
+  },
+  {
+    prop: 'P9', resp: 'OF-GYE', llaves: null,
+    data: {
+      referencia: 'INM-GYE-007', tipo: 'departamento', superficie: 90, direccion: 'Ciudad Celeste, Edif. La Brisa, piso 5', ciudad: 'Guayaquil', canton: 'Samborondón', zona: 'Samborondón',
+      descripcion: 'Departamento con piscina comunal y gimnasio en el edificio.', estado: 'disponible', modalidad: 'alquiler', precio: { alquilerMensual: 700 },
+      imagenPrincipal: img('1502672260266-1c1ef2d93688'),
+      galeria: galeria([img('1560185007-cde436f6a4d0'), 'Sala'], [img('1552321554-5fefe8c9ef14'), 'Baño']),
+      piso: 5, habitaciones: 2, banos: 2, ascensor: true, alicuota: 90,
+    },
+  },
+  {
+    prop: 'P10', resp: 'OF-MCH', llaves: null,
+    data: {
+      referencia: 'INM-MCH-008', tipo: 'departamento', superficie: 75, direccion: 'Cdla. Los Almendros, Edif. Almendros II, dpto. 3B', ciudad: 'Machala', canton: 'Machala', zona: 'Los Almendros',
+      descripcion: 'Departamento de dos dormitorios con parqueadero cubierto.', estado: 'disponible', modalidad: 'alquiler', precio: { alquilerMensual: 420 },
+      imagenPrincipal: img('1493809842364-78817add7ffb'),
+      galeria: galeria([img('1484154218962-a197022b5858'), 'Cocina'], [img('1505691938895-1758d7feb511'), 'Dormitorio']),
+      piso: 3, habitaciones: 2, banos: 2, ascensor: false, alicuota: 25,
+    },
+  },
+  {
+    prop: 'P6', resp: 'OF-CUE', llaves: null,
+    data: {
+      referencia: 'INM-CUE-004', tipo: 'casa', superficie: 170, direccion: 'Av. Primero de Mayo y calle de las Herrerías', ciudad: 'Cuenca', canton: 'Cuenca', zona: 'Las Herrerías',
+      descripcion: 'Casa patrimonial restaurada a orillas del río Tomebamba.', estado: 'disponible', modalidad: 'alquiler', precio: { alquilerMensual: 780 },
+      imagenPrincipal: img('1512917774080-9991f1c4c750'),
+      galeria: galeria([img('1600607687939-ce8a6c25118c'), 'Sala'], [img('1556909114-f6e7ad7d3136'), 'Cocina']),
+      habitaciones: 3, banos: 2, plantas: 2, garaje: false, patio: true,
+    },
+  },
+  {
+    prop: 'P3', resp: 'OF-PSJ', llaves: null,
+    data: {
+      referencia: 'INM-PSJ-003', tipo: 'departamento', superficie: 65, direccion: 'Calle Olmedo 305 y Sucre', ciudad: 'Pasaje', canton: 'Pasaje', zona: 'Centro',
+      descripcion: 'Departamento económico en planta alta, ideal para estudiantes.', estado: 'disponible', modalidad: 'alquiler', precio: { alquilerMensual: 280 },
+      imagenPrincipal: img('1536376072261-38c75010e6c9'),
+      galeria: galeria([img('1560185007-cde436f6a4d0'), 'Sala']),
+      piso: 2, habitaciones: 2, banos: 1, ascensor: false, alicuota: 0,
+    },
+  },
 ] as const;
 
-// ───────────── Visitas (15) ─────────────
+// ───────────── Visitas (20) ─────────────
 // dia = desplazamiento en días respecto a HOY (hora de Ecuador) → las futuras siguen siendo futuras al re-sembrar.
 interface VisitaSemilla {
   inm: string;
@@ -283,17 +364,91 @@ export const visitas: VisitaSemilla[] = [
   { inm: 'INM-CUE-003', cli: 'C5', dia: 6, hora: '08:30', estado: 'programada' },
   { inm: 'INM-GYE-006', cli: 'C7', dia: 2, hora: '15:30', estado: 'reprogramada', desde: { dia: 1, hora: '09:00' }, motivo: 'Oficina ocupada por mantenimiento' },
   { inm: 'INM-MCH-004', cli: 'C6', dia: -30, hora: '10:00', estado: 'realizada', calificacion: 5, comentario: 'Decidió comprar; firmó promesa de compraventa.' },
+  { inm: 'INM-LOJ-003', cli: 'C8', dia: 8, hora: '09:00', estado: 'programada', comentario: 'Interesada en comprar para su familia' },
+  { inm: 'INM-LOJ-003', cli: 'C1', dia: -12, hora: '11:00', estado: 'realizada', calificacion: 4, comentario: 'Le agradó el patio; compara con otra opción en Machala.' },
+  { inm: 'INM-CUE-004', cli: 'C2', dia: 9, hora: '14:30', estado: 'programada' },
+  { inm: 'INM-PSJ-003', cli: 'C6', dia: -5, hora: '16:30', estado: 'cancelada', motivo: 'Prefirió un departamento en Machala' },
+  { inm: 'INM-GYE-007', cli: 'C7', dia: -20, hora: '10:00', estado: 'realizada', calificacion: 3, comentario: 'Buena ubicación; la alícuota le parece alta.' },
 ];
 
 // ───────────── Usuarios (Fase 2) ─────────────
 // Correos ficticios. Las contraseñas NO están en el código: se leen de backend/.env
 // (SEED_PASSWORD_ADMIN / SEED_PASSWORD_AGENTE / SEED_PASSWORD_ARRENDATARIO). Los arrendatarios
-// se enlazan con su registro de arrendatario en la Fase C.
+// se enlazan con su ficha de arrendatario (A1 y A2).
 export const usuarios = [
   { email: 'admin@inmogestion360.ec', nombres: 'Carolina Maldonado Ríos', rol: 'admin' },
   { email: 'gerencia@inmogestion360.ec', nombres: 'Esteban Ordóñez Vega', rol: 'admin' },
   { email: 'agente.machala@inmogestion360.ec', nombres: 'Andrea Salazar Cun', rol: 'agente', oficina: 'OF-MCH' },
   { email: 'agente.guayaquil@inmogestion360.ec', nombres: 'Daniel Mera Quiñónez', rol: 'agente', oficina: 'OF-GYE' },
-  { email: 'arrendatario1@inmogestion360.ec', nombres: 'Lucía Torres Aguirre', rol: 'arrendatario' },
-  { email: 'arrendatario2@inmogestion360.ec', nombres: 'Mateo Rivas Calle', rol: 'arrendatario' },
+  { email: 'arrendatario1@inmogestion360.ec', nombres: 'Lucía Torres Aguirre', rol: 'arrendatario', arrendatario: 'A1' },
+  { email: 'arrendatario2@inmogestion360.ec', nombres: 'Mateo Rivas Calle', rol: 'arrendatario', arrendatario: 'A2' },
 ] as const;
+
+// ───────────── Arrendatarios (15) ─────────────
+const ref = (nombre: string, telefono: string, relacion: string) => ({ nombre, telefono, relacion });
+export const arrendatarios = [
+  { clave: 'A1', identificacion: '0709123451', nombres: 'Lucía', apellidos: 'Torres Aguirre', telefono: '0981112233', email: 'lucia.torres@correo.ec', direccion: 'Calle Sucre 840 y Páez, Machala', ocupacion: 'Docente', referencias: [ref('Marco Torres', '0981112244', 'Hermano')] },
+  { clave: 'A2', identificacion: '0109234562', nombres: 'Mateo', apellidos: 'Rivas Calle', telefono: '0982223344', email: 'mateo.rivas@correo.ec', direccion: 'Av. Solano 2-45, Cuenca', ocupacion: 'Ingeniero de sistemas', referencias: [ref('Paola Calle', '0982223355', 'Madre'), ref('Luis Pérez', '072881122', 'Jefe inmediato')] },
+  { clave: 'A3', identificacion: '0919345673', nombres: 'Fernanda', apellidos: 'Coello Alvarado', telefono: '0983334455', email: 'fernanda.coello@correo.ec', direccion: 'Vía a la Costa km 12, Guayaquil', ocupacion: 'Médica', referencias: [ref('Ana Alvarado', '0983334466', 'Madre')] },
+  { clave: 'A4', identificacion: '0709456784', nombres: 'Jaime', apellidos: 'Loayza Ramón', telefono: '0984445566', email: 'jaime.loayza@correo.ec', direccion: 'Av. 25 de Junio 1104, Machala', ocupacion: 'Comerciante', referencias: [] },
+  { clave: 'A5', identificacion: '0990567895001', nombres: 'Tecnoservicios', apellidos: 'del Pacífico S.A.', telefono: '042345678', email: 'administracion@tecnopacifico.ec', direccion: 'Kennedy Norte, Guayaquil', ocupacion: 'Empresa de software', referencias: [ref('Banco del Pacífico', '042311111', 'Referencia bancaria')] },
+  { clave: 'A6', identificacion: '0109678906', nombres: 'Santiago', apellidos: 'Peña Merchán', telefono: '0985556677', email: 'santiago.pena@correo.ec', direccion: 'Remigio Crespo, Cuenca', ocupacion: 'Contador', referencias: [ref('Estudio Contable Peña', '072884455', 'Empleador')] },
+  { clave: 'A7', identificacion: '0709789017', nombres: 'Gisela', apellidos: 'Ochoa Romero', telefono: '0986667788', email: 'gisela.ochoa@correo.ec', direccion: 'Calle Rocafuerte 210, Pasaje', ocupacion: 'Enfermera', referencias: [] },
+  { clave: 'A8', identificacion: '1109890128', nombres: 'Pablo', apellidos: 'Jaramillo Celi', telefono: '0987778899', email: 'pablo.jaramillo@correo.ec', direccion: 'La Época, Loja', ocupacion: 'Docente universitario', referencias: [ref('UNL', '072547252', 'Empleador')] },
+  { clave: 'A9', identificacion: 'AB1234567', nombres: 'Camille', apellidos: 'Durand', telefono: '0988889900', email: 'camille.durand@correo.fr', direccion: 'Ciudad Celeste, Samborondón', ocupacion: 'Consultora (pasaporte)', referencias: [ref('Cámara de Comercio', '022943800', 'Referencia')] },
+  { clave: 'A10', identificacion: '0709012349', nombres: 'Byron', apellidos: 'Apolo Maza', telefono: '0989990011', email: 'byron.apolo@correo.ec', direccion: 'Los Almendros, Machala', ocupacion: 'Técnico agrícola', referencias: [] },
+  { clave: 'A11', identificacion: '0109123450', nombres: 'Daniela', apellidos: 'Vázquez Íñiguez', telefono: '0980001122', email: 'daniela.vazquez@correo.ec', direccion: 'Puertas del Sol, Cuenca', ocupacion: 'Arquitecta', referencias: [ref('Juan Vázquez', '0980001133', 'Padre')] },
+  { clave: 'A12', identificacion: '0919234561', nombres: 'Roberto', apellidos: 'Macías Intriago', telefono: '0991113344', email: 'roberto.macias@correo.ec', direccion: 'Los Ceibos, Guayaquil', ocupacion: 'Abogado', referencias: [] },
+  { clave: 'A13', identificacion: '0709345672', nombres: 'Silvia', apellidos: 'Cun Pineda', telefono: '0992224455', email: 'silvia.cun@correo.ec', direccion: 'Puerto Bolívar, Machala', ocupacion: 'Chef', referencias: [] },
+  { clave: 'A14', identificacion: '1109456783', nombres: 'Andrés', apellidos: 'Guerrero Ojeda', telefono: '0993335566', email: 'andres.guerrero@correo.ec', direccion: 'Centro, Loja', ocupacion: 'Músico', referencias: [ref('Conservatorio de Loja', '072571234', 'Empleador')] },
+  { clave: 'A15', identificacion: '0919567894', nombres: 'Karen', apellidos: 'Villón Tomalá', telefono: '0994446677', email: 'karen.villon@correo.ec', direccion: 'Kennedy, Guayaquil', ocupacion: 'Emprendedora', referencias: [], estado: 'inactivo' },
+];
+
+// ───────────── Contratos (20) ─────────────
+// dIni = días desde HOY hasta la fecha de inicio; meses = duración; pago = patrón de las cuotas ya vencidas.
+// Al cerrar: descuento [monto, justificación] y devolución ('total' o monto). anterior = nº del contrato renovado.
+export type PatronPago = 'aldia' | 'moroso' | 'parcial';
+export interface ContratoSemilla {
+  inm: string;
+  arr: string;
+  dIni: number;
+  meses: number;
+  canon: number;
+  dia: number;
+  estado: 'pendiente' | 'activo' | 'finalizado' | 'cancelado';
+  pago?: PatronPago;
+  /** Cancelado tras N cuotas (se había activado). */
+  canceladoTras?: number;
+  anterior?: number;
+  descuento?: [number, string];
+  devolucion?: 'total' | number;
+  condiciones?: string;
+}
+
+export const contratos: ContratoSemilla[] = [
+  // Activos (11), 3 de ellos vencen en ≤ 30 días
+  { inm: 'INM-MCH-005', arr: 'A1', dIni: -356, meses: 12, canon: 350, dia: 5, estado: 'activo', pago: 'aldia', condiciones: 'Incluye agua. Se permiten mascotas pequeñas.' },
+  { inm: 'INM-CUE-001', arr: 'A2', dIni: -350, meses: 12, canon: 450, dia: 10, estado: 'activo', pago: 'moroso' },
+  { inm: 'INM-GYE-003', arr: 'A3', dIni: -340, meses: 12, canon: 1200, dia: 1, estado: 'activo', pago: 'parcial' },
+  { inm: 'INM-MCH-006', arr: 'A4', dIni: -200, meses: 12, canon: 900, dia: 5, estado: 'activo', pago: 'aldia', condiciones: 'Uso comercial: venta de electrodomésticos.' },
+  { inm: 'INM-GYE-006', arr: 'A5', dIni: -150, meses: 24, canon: 1100, dia: 15, estado: 'activo', pago: 'moroso', condiciones: 'Oficina amoblada; el mantenimiento del A/C corre por cuenta del arrendatario.' },
+  { inm: 'INM-CUE-003', arr: 'A6', dIni: -90, meses: 12, canon: 850, dia: 5, estado: 'activo', pago: 'aldia' },
+  { inm: 'INM-PSJ-001', arr: 'A7', dIni: -60, meses: 12, canon: 380, dia: 10, estado: 'activo', pago: 'parcial' },
+  { inm: 'INM-LOJ-001', arr: 'A8', dIni: -120, meses: 12, canon: 500, dia: 5, estado: 'activo', pago: 'aldia' },
+  { inm: 'INM-GYE-007', arr: 'A9', dIni: -30, meses: 12, canon: 700, dia: 5, estado: 'activo', pago: 'aldia' },
+  { inm: 'INM-MCH-008', arr: 'A10', dIni: -250, meses: 12, canon: 420, dia: 20, estado: 'activo', pago: 'moroso' },
+  // Renovación: el 11 (finalizado) se renovó con el 12 (activo)
+  { inm: 'INM-CUE-002', arr: 'A11', dIni: -400, meses: 12, canon: 620, dia: 5, estado: 'finalizado' },
+  { inm: 'INM-CUE-002', arr: 'A11', dIni: -35, meses: 12, canon: 650, dia: 5, estado: 'activo', pago: 'aldia', anterior: 11 },
+  // Finalizados
+  { inm: 'INM-GYE-002', arr: 'A12', dIni: -760, meses: 12, canon: 1500, dia: 5, estado: 'finalizado', descuento: [150, 'Pintura de paredes y limpieza profunda'], devolucion: 400 },
+  { inm: 'INM-MCH-003', arr: 'A13', dIni: -500, meses: 12, canon: 900, dia: 10, estado: 'finalizado', descuento: [200, 'Reparación de puerta y vidrio roto'], devolucion: 'total' },
+  { inm: 'INM-LOJ-002', arr: 'A14', dIni: -420, meses: 12, canon: 380, dia: 5, estado: 'finalizado' },
+  // Cancelados (uno tras 3 cuotas, otro antes de activarse)
+  { inm: 'INM-GYE-005', arr: 'A15', dIni: -180, meses: 12, canon: 1800, dia: 5, estado: 'cancelado', canceladoTras: 3, devolucion: 'total' },
+  { inm: 'INM-MCH-007', arr: 'A3', dIni: 15, meses: 12, canon: 520, dia: 5, estado: 'cancelado' },
+  // Pendientes de activar
+  { inm: 'INM-CUE-004', arr: 'A6', dIni: 10, meses: 12, canon: 780, dia: 5, estado: 'pendiente' },
+  { inm: 'INM-PSJ-003', arr: 'A12', dIni: 20, meses: 12, canon: 280, dia: 10, estado: 'pendiente' },
+  { inm: 'INM-LOJ-002', arr: 'A14', dIni: 5, meses: 12, canon: 400, dia: 5, estado: 'pendiente' },
+];

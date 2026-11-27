@@ -17,7 +17,7 @@ Documento de traspaso: sirve para retomar el trabajo en otra sesión. Se actuali
 | E | Imágenes por API (`/inmuebles/:id/imagenes`: jpg/png/webp con firma real, 5 MB, principal, borrar) servidas en `/uploads` | ✅ Completa (26-nov-2026) | `feat(fase-e)` |
 | F | Back Office `/admin` con Angular Material (sidenav, mat-table con paginación del servidor, diálogos, datepicker, snackbar, chips, confirmaciones) + portal del arrendatario en `/mi-cuenta` | ✅ Completa (26-nov-2026) | `feat(fase-f)` |
 | G | `GET /dashboard` (KPIs + 5 series), `/consultas/*` (10 casos 13.1), `/reportes/:tipo/excel` (exceljs, 6 reportes); pantallas en el Back Office | ✅ Completa (26-nov-2026) | `feat(fase-g)` |
-| H | Semilla con mínimos, Postman, README, GitHub (comandos), informe breve + diagrama PNG, ~15 capturas | ⏳ Siguiente | |
+| H | Semilla ampliada, Postman (newman 27/27), README, informe (resumen Fase 2), `diagrama-clases-fase2.png`, 16 capturas en `docs/capturas/fase2/` | ✅ Completa (26-nov-2026) | `docs(fase-h)` |
 
 ## Decisiones tomadas
 
@@ -72,8 +72,19 @@ Usuarios de la semilla (contraseñas = `SEED_PASSWORD_*` de `backend/.env`, no s
 - **Fase H:** reescribir el README completo (todavía describe dependencias de la Fase 1), completar la justificación de tecnologías del informe y adaptar `scripts/capturas.mjs` (la escena «modo sin conexión» aún asume la caché de la Fase 1).
 - Avisos de oxlint `no-misused-spread` en servicios (DTO → objeto plano para Mongoose): son intencionados.
 
-## Próximo paso
+## Estado final
 
-**Fase H**: semilla ampliada (25 inmuebles, 10 propietarios, 5 oficinas, 15 arrendatarios, 20 contratos, ≥60 pagos, 20 visitas, 6 usuarios; arrendatario1/2 enlazados), contraseñas de la semilla más fuertes en `backend/.env`, colección Postman en `docs/postman/`, README, `INFORME_TECNICO.md` breve, diagrama de clases PNG, capturas en `docs/capturas/fase2/` y comandos git para subir a GitHub (la usuaria crea el repo vacío `inmogestion360-fullstack` en la cuenta melissacam).
+Todas las fases (A–H) están completas. Verificación al cierre:
 
-Notas C–G: renovar = contrato nuevo activo enlazado (`contratoAnteriorId`) + el anterior finalizado; la garantía con saldo se traslada. Al finalizar/cancelar se borran las cuotas futuras sin abonos. `GET /arrendatarios/mi-historial` alimenta el portal. Verificación rápida del Back Office: `node scripts/revisar-backoffice.mjs` (con `npm run dev`).
+- `npm run build`: compilan el backend y el frontend.
+- `npm run test:e2e`: 27/27.
+- `npm run pruebas`: humo 73 + E2E 298 = **371 OK · 0 fallidas**. Las aserciones de la Fase 1 que contaban 6 enlaces en el menú y ≤ 24 inmuebles se adaptaron al menú con «Back Office» y a los 25 inmuebles.
+- Newman: 27 peticiones y 27 aserciones correctas.
+- Los 10 casos 13.1 devuelven resultados con la semilla.
+- No hay credenciales en el árbol ni en el historial de git.
+
+Semilla: 5 oficinas · 10 propietarios · 8 clientes · 25 inmuebles · 20 visitas · 15 arrendatarios · 20 contratos (11 activos, 3 vencen en ≤ 30 días; 4 finalizados, 1 renovado; 2 cancelados; 3 pendientes) · 195 pagos · 16 garantías · 6 usuarios (`arrendatario1@` → Lucía Torres y `arrendatario2@` → Mateo Rivas, enlazados).
+
+Corrección hecha durante las capturas: `MatDialog` y el `Dialog` del CDK se registran en la ruta del Back Office. Sin eso, los diálogos se creaban con el inyector raíz y el datepicker no encontraba el `DateAdapter`.
+
+**Pendiente de la usuaria:** crear el repositorio vacío `inmogestion360-fullstack` en GitHub (cuenta melissacam) y subir el código con `git remote add origin https://github.com/melissacam/inmogestion360-fullstack.git` + `git push -u origin main`.

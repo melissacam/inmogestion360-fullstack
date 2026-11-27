@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import { Roles, RolesMetodo, UsuarioActual } from '../auth/decoradores.js';
 import { PERSONAL, TODOS, type UsuarioAutenticado } from '../auth/roles.js';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiErrores, ApiPaginado } from '../common/swagger.js';
@@ -15,7 +15,7 @@ export class GarantiasController {
   constructor(private readonly servicio: GarantiasService) {}
 
   @Get()
-  @Roles(...TODOS)
+  @RolesMetodo(...TODOS)
   @ApiOperation({ summary: 'Listar garantías (conSaldo=true: por devolver)' })
   @ApiPaginado(Garantia)
   listar(@Query() q: GarantiasQueryDto, @UsuarioActual() u: UsuarioAutenticado) {
@@ -23,7 +23,7 @@ export class GarantiasController {
   }
 
   @Get(':id')
-  @Roles(...TODOS)
+  @RolesMetodo(...TODOS)
   @ApiOperation({ summary: 'Obtener una garantía con su historial de movimientos' })
   @ApiDatos(Garantia)
   @ApiErrores(400, 404)

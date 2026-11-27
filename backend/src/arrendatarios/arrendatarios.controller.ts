@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import { Roles, RolesMetodo, UsuarioActual } from '../auth/decoradores.js';
 import { PERSONAL, type UsuarioAutenticado } from '../auth/roles.js';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiDatosLibres, ApiErrores, ApiPaginado } from '../common/swagger.js';
@@ -22,7 +22,7 @@ export class ArrendatariosController {
   }
 
   @Get('mi-historial')
-  @Roles('arrendatario')
+  @RolesMetodo('arrendatario')
   @ApiOperation({ summary: 'Portal: contratos, pagos y garantía del arrendatario autenticado' })
   @ApiDatosLibres('Historial propio')
   propio(@UsuarioActual() u: UsuarioAutenticado) {

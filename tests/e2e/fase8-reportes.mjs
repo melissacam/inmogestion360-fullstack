@@ -221,6 +221,8 @@ await page.locator('app-inmueble-card').first().waitFor();
 await page.getByRole('button', { name: 'Solo favoritos' }).click();
 check(await esperar(() => page.getByText('Aún no tienes favoritos').isVisible()), 'estado vacío sin favoritos');
 await page.getByRole('button', { name: 'Solo favoritos' }).click();
+// Fase 2: con 25 inmuebles, INM-MCH-00x ya no está en la primera página → se filtra por «MCH».
+await page.locator('app-search-box input').fill('MCH');
 await page.getByRole('button', { name: 'Añadir a favoritos: INM-MCH-001' }).click();
 await page.getByRole('button', { name: 'Añadir a favoritos: INM-MCH-002' }).click();
 check(await esperar(async () => (await page.locator('.navbar__fav-n').innerText()) === '2'), 'contador en la navbar', await page.locator('.navbar__fav').getAttribute('aria-label'));

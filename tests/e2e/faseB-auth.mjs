@@ -72,7 +72,7 @@ console.log('== Login: validaciones, error del servidor y returnUrl ==');
   check(await esperar(() => page.url().endsWith('/visitas')), 'tras entrar vuelve a returnUrl (/visitas)', page.url());
   check(await esperar(() => page.locator('.navbar__user').getByText('Administrador').isVisible()), 'navbar: nombre y rol del usuario');
   const nav = await enlacesNav(page);
-  check(nav.length === 6, 'menú del administrador: 6 secciones', nav.join(' · '));
+  check(nav.length === 7, 'menú del administrador: 7 secciones (con Back Office)', nav.join(' · '));
   const almacen = await page.evaluate((k) => ({ ses: sessionStorage.getItem(k), local: Object.keys(localStorage).filter((x) => /sesion|token/i.test(x)) }), CLAVE_SESION);
   check(!!almacen.ses && JSON.parse(almacen.ses).accessToken.split('.').length === 3, 'token en sessionStorage (JWT)');
   check(almacen.local.length === 0, 'nada de la sesión en localStorage');

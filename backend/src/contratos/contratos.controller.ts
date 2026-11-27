@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import { Roles, RolesMetodo, UsuarioActual } from '../auth/decoradores.js';
 import { PERSONAL, TODOS, type UsuarioAutenticado } from '../auth/roles.js';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiDatosLibres, ApiErrores, ApiPaginado } from '../common/swagger.js';
@@ -15,7 +15,7 @@ export class ContratosController {
   constructor(private readonly servicio: ContratosService) {}
 
   @Get()
-  @Roles(...TODOS)
+  @RolesMetodo(...TODOS)
   @ApiOperation({ summary: 'Listar contratos (el arrendatario sólo ve los suyos)' })
   @ApiPaginado(Contrato)
   listar(@Query() q: ContratosQueryDto, @UsuarioActual() u: UsuarioAutenticado) {
@@ -23,7 +23,7 @@ export class ContratosController {
   }
 
   @Get(':id')
-  @Roles(...TODOS)
+  @RolesMetodo(...TODOS)
   @ApiOperation({ summary: 'Obtener un contrato (403 si es de otro arrendatario)' })
   @ApiDatos(Contrato)
   @ApiErrores(400, 404)

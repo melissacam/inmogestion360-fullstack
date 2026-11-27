@@ -25,3 +25,9 @@ export const UsuarioActual = createParamDecorator(
   (_dato: unknown, ctx: ExecutionContext): UsuarioAutenticado | null =>
     (ctx.switchToHttp().getRequest<Request & { user?: UsuarioAutenticado }>().user ?? null),
 );
+
+/**
+ * Cambia los roles de UN método cuando el controlador ya declara `@Roles()` (el candado y los 401/403
+ * de Swagger ya vienen del controlador; repetir `@Roles` los duplicaría).
+ */
+export const RolesMetodo = (...roles: readonly Rol[]) => SetMetadata(ROLES_PERMITIDOS, roles);

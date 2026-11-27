@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE, NativeDateAdapter, type MatDateFormats } from '@angular/material/core';
+import { Dialog } from '@angular/cdk/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import type { Routes } from '@angular/router';
 import { rolGuard } from '../../core/auth/guards';
@@ -38,7 +40,7 @@ export class AdaptadorFechaEc extends NativeDateAdapter {
   }
 }
 
-const FORMATOS: MatDateFormats = {
+export const FORMATOS_FECHA: MatDateFormats = {
   parse: { dateInput: { tipo: 'entrada' } },
   display: {
     dateInput: { tipo: 'entrada' },
@@ -48,17 +50,25 @@ const FORMATOS: MatDateFormats = {
   },
 };
 
+/**
+ * Proveedores de Material del Back Office. MatDialog (y el Dialog del CDK en que se apoya) se registran AQUÍ (y no sólo en root) para que los
+ * diálogos se creen con el inyector de esta ruta y vean el DateAdapter; así Material no entra en el bundle inicial.
+ */
+const PROVEEDORES_MATERIAL = [
+  Dialog,
+  MatDialog,
+  { provide: DateAdapter, useClass: AdaptadorFechaEc },
+  { provide: MAT_DATE_LOCALE, useValue: 'es-EC' },
+  { provide: MAT_DATE_FORMATS, useValue: FORMATOS_FECHA },
+  { provide: MatPaginatorIntl, useClass: PaginadorEs },
+];
+
 /** Back Office (Angular Material): sólo personal; usuarios sólo admin. */
 export const BACKOFFICE_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () => import('./shell').then((m) => m.BackOfficeShell),
-    providers: [
-      { provide: DateAdapter, useClass: AdaptadorFechaEc },
-      { provide: MAT_DATE_LOCALE, useValue: 'es-EC' },
-      { provide: MAT_DATE_FORMATS, useValue: FORMATOS },
-      { provide: MatPaginatorIntl, useClass: PaginadorEs },
-    ],
+    providers: PROVEEDORES_MATERIAL,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', title: 'Dashboard administrativo', loadComponent: () => import('./dashboard-admin').then((m) => m.DashboardAdmin) },

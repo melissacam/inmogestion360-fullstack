@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import { Roles, RolesMetodo, UsuarioActual } from '../auth/decoradores.js';
 import { PERSONAL, TODOS, type UsuarioAutenticado } from '../auth/roles.js';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe.js';
 import { ApiDatos, ApiErrores, ApiPaginado } from '../common/swagger.js';
@@ -15,7 +15,7 @@ export class PagosController {
   constructor(private readonly servicio: PagosService) {}
 
   @Get()
-  @Roles(...TODOS)
+  @RolesMetodo(...TODOS)
   @ApiOperation({ summary: 'Listar cuotas (estado efectivo: pendiente, parcial, pagado, vencido). El arrendatario ve sólo las suyas' })
   @ApiPaginado(Pago)
   listar(@Query() q: PagosQueryDto, @UsuarioActual() u: UsuarioAutenticado) {
@@ -23,7 +23,7 @@ export class PagosController {
   }
 
   @Get(':id')
-  @Roles(...TODOS)
+  @RolesMetodo(...TODOS)
   @ApiOperation({ summary: 'Obtener una cuota con sus abonos' })
   @ApiDatos(Pago)
   @ApiErrores(400, 404)

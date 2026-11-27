@@ -6,9 +6,16 @@
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
-import type { Connection, Model } from 'mongoose';
+import { Types, type Connection, type Model } from 'mongoose';
 import { InfraestructuraModules } from '../app.module.js';
+import { Arrendatario } from '../arrendatarios/arrendatario.schema.js';
+import { CrearArrendatarioDto } from '../arrendatarios/dto/arrendatario.dto.js';
 import { Cliente } from '../clientes/cliente.schema.js';
+import { Contrato } from '../contratos/contrato.schema.js';
+import { Garantia } from '../garantias/garantia.schema.js';
+import { Imagen } from '../imagenes/imagen.schema.js';
+import { calcularCuotas, estadoPorMonto } from '../pagos/cuotas.js';
+import { Pago } from '../pagos/pago.schema.js';
 import { CrearClienteDto } from '../clientes/dto/cliente.dto.js';
 import { ahoraEcuador, sumarDias, validarFranja } from '../common/utils/tiempo.js';
 import { validarDto } from '../common/validacion/errores-validacion.js';
@@ -57,7 +64,12 @@ async function main(): Promise<void> {
     const Inmuebles = modelo<Inmueble>(Inmueble.name);
     const Visitas = modelo<Visita>(Visita.name);
     const Usuarios = modelo<Usuario>(Usuario.name);
-    const todos: Model<never>[] = [Usuarios, Visitas, Inmuebles, Clientes, Propietarios, Oficinas] as unknown as Model<never>[];
+    const Arrendatarios = modelo<Arrendatario>(Arrendatario.name);
+    const Contratos = modelo<Contrato>(Contrato.name);
+    const Pagos = modelo<Pago>(Pago.name);
+    const Garantias = modelo<Garantia>(Garantia.name);
+    const Imagenes = modelo<Imagen>(Imagen.name);
+    const todos: Model<never>[] = [Usuarios, Garantias, Pagos, Contratos, Arrendatarios, Imagenes, Visitas, Inmuebles, Clientes, Propietarios, Oficinas] as unknown as Model<never>[];
 
     // Usuarios: contraseñas desde .env validadas con la política de la API (antes de borrar nada)
     const usuariosValidados = [];
@@ -162,19 +174,173 @@ async function main(): Promise<void> {
     });
     await Visitas.create(docsVisitas);
 
-    // Usuarios (bcrypt). 'oficina' es el código de la oficina del agente.
+    // Arrendatarios (validados con el DTO de la API)
+    const arrendatarios = await Arrendatarios.insertMany(
+      await Promise.all(datos.arrendatarios.map(({ clave, ...a }) => validar(`arrendatario ${clave}`, () => validarDto(CrearArrendatarioDto, a)))),
+    );
+    const arrendatarioId = new Map<string, string>(datos.arrendatarios.map((a, i) => [a.clave, String(arrendatarios[i]._id)]));
+
+    // Contratos con sus cuotas (pagos), abonos y garantías, coherentes con el estado de cada contrato
+    const resumen = await sembrarContratos({ Contratos, Pagos, Garantias, Inmuebles }, inmuebleId, arrendatarioId, hoy);
+
+    // Usuarios (bcrypt). 'oficina' es el código de la oficina del agente; 'arrendatario', la clave de su ficha.
     for (const { u, dto } of usuariosValidados) {
       const { password, ...resto } = dto;
       const oficina = 'oficina' in u ? oficinaId.get(u.oficina) : undefined;
+      const arrendatario = 'arrendatario' in u ? arrendatarioId.get(u.arrendatario) : undefined;
       if (u.rol === 'agente' && !oficina) throw new Error(`El agente ${u.email} necesita una oficina existente`);
-      await Usuarios.create({ ...resto, oficinaId: oficina ?? null, passwordHash: await UsuariosService.hash(password) });
+      await Usuarios.create({ ...resto, oficinaId: oficina ?? null, arrendatarioId: arrendatario ?? null, passwordHash: await UsuariosService.hash(password) });
     }
+    console.log(`[seed] Contratos por estado: ${resumen}`);
 
     const conteos = await Promise.all(todos.map(async (m) => `${m.collection.collectionName}=${await m.countDocuments()}`));
     console.log(`[seed] OK · ${conteos.reverse().join(' · ')}`);
   } finally {
     await app.close();
   }
+}
+
+/** Suma meses de calendario a una fecha YYYY-MM-DD (el día se ajusta al último del mes si no existe). */
+function sumarMeses(fecha: string, meses: number): string {
+  const [y, m, d] = fecha.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(y, m - 1 + meses + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + meses, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+
+const METODOS = ['transferencia', 'efectivo', 'deposito', 'tarjeta'] as const;
+
+interface ModelosContrato {
+  Contratos: Model<Contrato>;
+  Pagos: Model<Pago>;
+  Garantias: Model<Garantia>;
+  Inmuebles: Model<Inmueble>;
+}
+
+/**
+ * Crea los 20 contratos de la semilla. Para los que se activaron (activos, finalizados y el cancelado tras N cuotas)
+ * genera las cuotas con la MISMA función que la API (`calcularCuotas`), sus abonos según el patrón de pago
+ * y la garantía con su historial. Al final sincroniza el estado de los inmuebles (alquilado ↔ contrato activo).
+ */
+async function sembrarContratos(m: ModelosContrato, inmuebleId: Map<string, string>, arrendatarioId: Map<string, string>, hoy: string): Promise<string> {
+  const ids: Types.ObjectId[] = [];
+  const codigos: string[] = [];
+  const secuencia = new Map<string, number>();
+  let nAbono = 0;
+  const abono = (fecha: string, monto: number) => {
+    const metodo = METODOS[nAbono++ % METODOS.length];
+    return { fecha: fecha > hoy ? hoy : fecha, monto, metodo, comprobante: metodo === 'efectivo' ? '' : `${metodo.slice(0, 3).toUpperCase()}-${100000 + nAbono * 7919}`, observacion: '' };
+  };
+
+  for (const [i, c] of datos.contratos.entries()) {
+    const inmueble = await m.Inmuebles.findById(inmuebleId.get(c.inm));
+    if (!inmueble) throw new Error(`Contrato semilla #${i + 1}: no existe ${c.inm}`);
+    const fechaInicio = sumarDias(hoy, c.dIni);
+    const fechaFin = sumarDias(sumarMeses(fechaInicio, c.meses), -1);
+    const anio = fechaInicio.slice(0, 4);
+    const n = (secuencia.get(anio) ?? 0) + 1;
+    secuencia.set(anio, n);
+    const codigo = `CTR-${anio}-${String(n).padStart(4, '0')}`;
+    const activado = c.estado === 'activo' || c.estado === 'finalizado' || !!c.canceladoTras;
+    const garantia = c.canon * (c.meses > 12 ? 2 : 1);
+    const cierre =
+      c.estado === 'finalizado' ? fechaFin : c.estado === 'cancelado' ? (c.canceladoTras ? sumarMeses(fechaInicio, c.canceladoTras) : sumarDias(hoy, -2)) : null;
+    const anterior = c.anterior ? codigos[c.anterior - 1] : null;
+    const [doc] = await m.Contratos.create([
+      {
+        codigo,
+        inmuebleId: inmueble._id,
+        propietarioId: inmueble.propietarioId,
+        arrendatarioId: new Types.ObjectId(arrendatarioId.get(c.arr)),
+        oficinaId: inmueble.oficinaResponsableId,
+        fechaInicio,
+        fechaFin,
+        canonMensual: c.canon,
+        garantia,
+        diaVencimiento: c.dia,
+        condiciones: c.condiciones ?? 'Pago mensual anticipado. Servicios básicos a cargo del arrendatario.',
+        observaciones: anterior ? `Renovación de ${anterior}` : '',
+        estado: c.estado,
+        contratoAnteriorId: c.anterior ? ids[c.anterior - 1] : null,
+        fechaActivacion: activado ? new Date(`${fechaInicio}T12:00:00Z`) : null,
+        fechaCierre: cierre ? new Date(`${cierre}T12:00:00Z`) : null,
+        motivoCierre:
+          c.estado === 'finalizado'
+            ? datos.contratos.some((x) => x.anterior === i + 1) ? 'Renovado' : 'Fin del contrato'
+            : c.estado === 'cancelado' ? (c.canceladoTras ? 'Terminación anticipada por traslado del arrendatario' : 'El arrendatario desistió antes de firmar') : '',
+      },
+    ]);
+    ids.push(doc._id);
+    codigos.push(codigo);
+    if (!activado) continue;
+
+    // Cuotas y abonos
+    let cuotas = calcularCuotas(fechaInicio, fechaFin, c.dia, c.canon);
+    if (c.canceladoTras) cuotas = cuotas.slice(0, c.canceladoTras);
+    const vencidas = cuotas.filter((q) => q.fechaVencimiento < hoy).map((q) => q.numeroCuota);
+    const docsPagos = cuotas.map((q) => {
+      let pagado = 0;
+      const pasada = q.fechaVencimiento < hoy;
+      if (c.estado !== 'activo') pagado = q.monto;
+      else if (pasada) {
+        const posicion = vencidas.indexOf(q.numeroCuota);
+        const desdeFinal = vencidas.length - posicion;
+        if (c.pago === 'moroso' && desdeFinal <= 2) pagado = 0;
+        else if (c.pago === 'parcial' && desdeFinal === 1) pagado = Math.round(q.monto * 0.5 * 100) / 100;
+        else pagado = q.monto;
+      } else if (c.pago === 'parcial' && q.numeroCuota === (vencidas.at(-1) ?? 0) + 1) {
+        pagado = Math.round(q.monto * 0.4 * 100) / 100; // abono adelantado de la próxima cuota
+      }
+      const abonos = pagado > 0 ? [abono(sumarDias(q.fechaVencimiento, -2), pagado)] : [];
+      return {
+        ...q,
+        contratoId: doc._id,
+        arrendatarioId: doc.arrendatarioId,
+        inmuebleId: doc.inmuebleId,
+        oficinaId: doc.oficinaId,
+        pagado,
+        estado: estadoPorMonto(q.monto, pagado),
+        abonos,
+      };
+    });
+    await m.Pagos.insertMany(docsPagos);
+
+    // Garantía con su historial
+    const movimientos: Record<string, unknown>[] = [
+      { tipo: 'recepcion', monto: garantia, fecha: fechaInicio, justificacion: anterior ? `Garantía trasladada desde ${anterior}` : 'Garantía recibida al activar el contrato' },
+    ];
+    let descuentos = 0;
+    let devuelto = 0;
+    if (c.descuento) {
+      descuentos = c.descuento[0];
+      movimientos.push({ tipo: 'descuento', monto: descuentos, fecha: sumarDias(cierre ?? hoy, 3), justificacion: c.descuento[1] });
+    }
+    const renovadoPor = datos.contratos.findIndex((x) => x.anterior === i + 1);
+    if (renovadoPor >= 0) {
+      devuelto = garantia;
+      movimientos.push({ tipo: 'devolucion', monto: garantia, fecha: sumarDias(fechaFin, 1), justificacion: 'Trasladada al contrato de renovación' });
+    } else if (c.devolucion) {
+      devuelto = c.devolucion === 'total' ? garantia - descuentos : c.devolucion;
+      movimientos.push({ tipo: 'devolucion', monto: devuelto, fecha: sumarDias(cierre ?? hoy, 7), justificacion: c.devolucion === 'total' ? 'Devolución del saldo' : 'Devolución parcial' });
+    }
+    await m.Garantias.create({
+      contratoId: doc._id,
+      arrendatarioId: doc.arrendatarioId,
+      oficinaId: doc.oficinaId,
+      montoRecibido: garantia,
+      totalDescuentos: descuentos,
+      totalDevuelto: devuelto,
+      saldo: garantia - descuentos - devuelto,
+      movimientos,
+    });
+  }
+
+  // Estado de los inmuebles: alquilado ⇔ tiene un contrato activo
+  const activos = await m.Contratos.distinct('inmuebleId', { estado: 'activo' });
+  await m.Inmuebles.updateMany({ _id: { $in: activos } }, { estado: 'alquilado' });
+  await m.Inmuebles.updateMany({ _id: { $nin: activos }, estado: 'alquilado' }, { estado: 'disponible' });
+
+  const porEstado = await m.Contratos.aggregate<{ _id: string; n: number }>([{ $group: { _id: '$estado', n: { $sum: 1 } } }, { $sort: { _id: 1 } }]);
+  return porEstado.map((e) => `${e._id}=${e.n}`).join(' · ');
 }
 
 main().catch((err: unknown) => {
